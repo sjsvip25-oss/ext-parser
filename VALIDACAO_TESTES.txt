@@ -1,0 +1,20 @@
+VALIDAÇÃO CONSOLIDADA
+BB - 01-26_merged(1).pdf | Banco do Brasil | n=48 | cr=33146.50 | db=-28843.27 | bal=2/2 | diario=0/0
+bb p. sayuri 07-26 (lançado).pdf | Banco do Brasil | n=22 | cr=5788.00 | db=-4761.08 | bal=0/0 | diario=0/0
+bradesco tonete 01-06 (lançado).pdf | Bradesco | n=96 | cr=14762.37 | db=-21215.16 | bal=94/94 | diario=0/0
+tonete bradesco 08-26.pdf | Bradesco | n=99 | cr=27130.97 | db=-29931.59 | bal=98/98 | diario=0/0
+04-26 EXTRATO BANCO C6_unlocked.pdf | C6 Bank | n=62 | cr=9502.13 | db=-14956.00 | bal=0/0 | diario=7/7
+05-26 EXTRATO BANCO C6_unlocked.pdf | C6 Bank | n=28 | cr=40980.00 | db=-32795.20 | bal=0/0 | diario=13/13
+sperini nubank 04-26.pdf | Nubank | n=14 | cr=4117.92 | db=-323.43 | bal=0/0 | diario=0/0
+CORA 07-26.pdf | Cora | n=13 | cr=30500.00 | db=-30322.14 | bal=0/0 | diario=6/6
+UNICRED 10 de 25 - 2026.pdf | Unicred | n=48 | cr=898056.38 | db=-444281.64 | bal=6/6 | diario=0/0
+EXTRATO CAIXA._compressed.pdf | Caixa | n=291 | cr=53928.90 | db=-54377.96 | bal=290/290 | diario=20/20
+08-2026_compressed.pdf | Sicoob | n=142 | cr=20721.47 | db=-21586.85 | bal=0/0 | diario=20/20
+ensacados sicoob 08-26_compressed.pdf | Sicoob | n=180 | cr=226078.60 | db=-243913.51 | bal=0/0 | diario=20/20
+l.l 4 rodas itau 07 e 08-26_compressed.pdf | Itaú | n=140 | cr=167676.03 | db=-162693.02 | bal=0/0 | diario=35/35
+sicredi Edson Junho 2026 (lançado).pdf | Sicredi | n=175 | cr=137307.87 | db=-131772.18 | bal=174/174 | diario=0/0
+pagseguro Paula Julho 2026 (lançado).pdf | PagBank/PagSeguro | n=76 | cr=5474.49 | db=-34878.06 | bal=0/0 | diario=3/3
+ton fest 07-26.pdf | Stone/Ton | n=20 | cr=2478.46 | db=-2256.35 | bal=18/18 | diario=0/0
+santander pinheiro 08-26_compressed.pdf | Santander | n=77 | cr=121509.56 | db=-121267.12 | bal=76/76 | diario=0/0
+_ extrato nm santander 24 a 28 de fevereiro_compressed-compressed.pdf | Santander | n=73 | cr=59010.74 | db=-37954.78 | bal=0/0 | diario=0/0
+cresol.pdf | Cresol | n=214 | cr=33791.57 | db=-35035.06 | bal=0/0 | diario=0/0

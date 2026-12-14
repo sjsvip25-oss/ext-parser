@@ -1,0 +1,8 @@
+test_excel_openpyxl_contract (tests.test_regressions.Regressions.test_excel_openpyxl_contract) ... ok
+test_key_financial_chains (tests.test_regressions.Regressions.test_key_financial_chains) ... ok
+test_real_pdfs (tests.test_regressions.Regressions.test_real_pdfs) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.227s
+
+OK

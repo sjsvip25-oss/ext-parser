@@ -1,0 +1,211 @@
+[
+  {
+    "arquivo": "BB - 01-26_merged(1).pdf",
+    "instituicao": "Banco do Brasil",
+    "movimentacoes": 48,
+    "creditos": "33146.50",
+    "debitos": "-28843.27",
+    "liquido": "4303.23",
+    "saldo_fechou": "2/2",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "bb p. sayuri 07-26 (lançado).pdf",
+    "instituicao": "Banco do Brasil",
+    "movimentacoes": 22,
+    "creditos": "5788.00",
+    "debitos": "-4761.08",
+    "liquido": "1026.92",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "bradesco tonete 01-06 (lançado).pdf",
+    "instituicao": "Bradesco",
+    "movimentacoes": 96,
+    "creditos": "14762.37",
+    "debitos": "-21215.16",
+    "liquido": "-6452.79",
+    "saldo_fechou": "94/94",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "tonete bradesco 08-26.pdf",
+    "instituicao": "Bradesco",
+    "movimentacoes": 99,
+    "creditos": "27130.97",
+    "debitos": "-29931.59",
+    "liquido": "-2800.62",
+    "saldo_fechou": "98/98",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "04-26 EXTRATO BANCO C6_unlocked.pdf",
+    "instituicao": "C6 Bank",
+    "movimentacoes": 62,
+    "creditos": "9502.13",
+    "debitos": "-14956.00",
+    "liquido": "-5453.87",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "7/7",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "05-26 EXTRATO BANCO C6_unlocked.pdf",
+    "instituicao": "C6 Bank",
+    "movimentacoes": 28,
+    "creditos": "40980.00",
+    "debitos": "-32795.20",
+    "liquido": "8184.80",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "13/13",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "sperini nubank 04-26.pdf",
+    "instituicao": "Nubank",
+    "movimentacoes": 14,
+    "creditos": "4117.92",
+    "debitos": "-323.43",
+    "liquido": "3794.49",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "CORA 07-26.pdf",
+    "instituicao": "Cora",
+    "movimentacoes": 13,
+    "creditos": "30500.00",
+    "debitos": "-30322.14",
+    "liquido": "177.86",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "6/6",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "UNICRED 10 de 25 - 2026.pdf",
+    "instituicao": "Unicred",
+    "movimentacoes": 48,
+    "creditos": "898056.38",
+    "debitos": "-444281.64",
+    "liquido": "453774.74",
+    "saldo_fechou": "6/6",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "EXTRATO CAIXA._compressed.pdf",
+    "instituicao": "Caixa",
+    "movimentacoes": 291,
+    "creditos": "53928.90",
+    "debitos": "-54377.96",
+    "liquido": "-449.06",
+    "saldo_fechou": "290/290",
+    "checkpoints_diarios": "20/20",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "08-2026_compressed.pdf",
+    "instituicao": "Sicoob",
+    "movimentacoes": 142,
+    "creditos": "20721.47",
+    "debitos": "-21586.85",
+    "liquido": "-865.38",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "20/20",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "ensacados sicoob 08-26_compressed.pdf",
+    "instituicao": "Sicoob",
+    "movimentacoes": 180,
+    "creditos": "226078.60",
+    "debitos": "-243913.51",
+    "liquido": "-17834.91",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "20/20",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "l.l 4 rodas itau 07 e 08-26_compressed.pdf",
+    "instituicao": "Itaú",
+    "movimentacoes": 140,
+    "creditos": "167676.03",
+    "debitos": "-162693.02",
+    "liquido": "4983.01",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "35/35",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "sicredi Edson Junho 2026 (lançado).pdf",
+    "instituicao": "Sicredi",
+    "movimentacoes": 175,
+    "creditos": "137307.87",
+    "debitos": "-131772.18",
+    "liquido": "5535.69",
+    "saldo_fechou": "174/174",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "pagseguro Paula Julho 2026 (lançado).pdf",
+    "instituicao": "PagBank/PagSeguro",
+    "movimentacoes": 76,
+    "creditos": "5474.49",
+    "debitos": "-34878.06",
+    "liquido": "-29403.57",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "3/3",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "ton fest 07-26.pdf",
+    "instituicao": "Stone/Ton",
+    "movimentacoes": 20,
+    "creditos": "2478.46",
+    "debitos": "-2256.35",
+    "liquido": "222.11",
+    "saldo_fechou": "18/18",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "santander pinheiro 08-26_compressed.pdf",
+    "instituicao": "Santander",
+    "movimentacoes": 77,
+    "creditos": "121509.56",
+    "debitos": "-121267.12",
+    "liquido": "242.44",
+    "saldo_fechou": "76/76",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "_ extrato nm santander 24 a 28 de fevereiro_compressed-compressed.pdf",
+    "instituicao": "Santander",
+    "movimentacoes": 73,
+    "creditos": "59010.74",
+    "debitos": "-37954.78",
+    "liquido": "21055.96",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  },
+  {
+    "arquivo": "cresol.pdf",
+    "instituicao": "Cresol",
+    "movimentacoes": 214,
+    "creditos": "33791.57",
+    "debitos": "-35035.06",
+    "liquido": "-1243.49",
+    "saldo_fechou": "0/0",
+    "checkpoints_diarios": "0/0",
+    "confianca": "Alta"
+  }
+]

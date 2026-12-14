@@ -1,0 +1,5 @@
+Integração BB Mantey
+
+Alteração única em código existente: extrato_engine/parser.py, para encaminhar exclusivamente o layout BB de período compacto à nova estratégia bb_compact.py. Demais arquivos originais preservados byte a byte.
+Comparação de resultados completos antes/depois: 24 PDFs anteriores idênticos; novo PDF: 22 movimentos, créditos 5006.01, débitos -5001.56, saldo final 4.45. 9 intervalos conferidos pela estratégia (incluindo saldo anterior antigo), 8 pelo validador legado.
+Testes de regressão ativos e novo teste passaram. O teste legado de sinal ambíguo genérico falha também no ZIP original; não foi alterado. A coleta geral de testes legados apresenta erros de importação já existentes no pacote original. Não se afirma aprovação integral da suíte.
