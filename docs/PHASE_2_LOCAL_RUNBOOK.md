@@ -74,3 +74,21 @@ The SQLite database and the complete document storage root must be backed up as 
 Do not use live customer statements in committed test fixtures. Do not enable automatic processing for a bank/layout until a sanitized representative PDF corpus with expected transaction ground truth has passed regression testing. No bank profile is certified by the synthetic Phase 2 tests alone.
 
 This runbook does not authorize production deployment. Backup/restore rehearsal, Tesseract runtime validation, real-layout corpus validation, and a final security review remain required.
+
+## 6. Offline backup and restore
+
+Stop the application before backing up so the SQLite database and document filesystem are captured as one consistent set. Then run from the repository root:
+
+```powershell
+$env:ESCRITURA_BACKUP_DIR = "$env:USERPROFILE\EscrituraInteligenteBackups"
+python backup_phase2.py
+```
+
+The script creates a timestamped backup containing:
+- a consistent SQLite backup made with SQLite's backup API;
+- the complete document storage tree, including originals and derived page text;
+- a manifest with file sizes and SHA-256 hashes.
+
+The script verifies the backup immediately after creating it. Keep backups outside the source repository and protect them as sensitive financial data.
+
+For a restore, stop the application, run `verify_backup(<backup-folder>)` from Python, preserve the current database and storage directory as a separate safety copy, then restore `base.sqlite3` to `ESCRITURA_DATA` and the backup's `documents` directory to `ESCRITURA_DOCUMENTS`. Restore both from the same timestamped backup; never mix a database from one backup with document files from another. Restart the application only after both locations have been restored. A restore rehearsal on a disposable copy is still required before production use.
