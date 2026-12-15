@@ -608,9 +608,14 @@ class AIRecoveryService:
             target = abs(Decimal(amount_text))
         except (InvalidOperation, ValueError):
             return False
-        tokens = re.findall(r"(?<![\d])(?:\d{1,3}(?:\.\d{3})+|\d+)[,.]\d{2}(?![\d])", evidence)
+        tokens = re.findall(r"(?<![\d])(?:\d{1,3}(?:\.\d{3})+|\d{1,3}(?:,\d{3})+|\d+)[,.]\d{2}(?![\d])", evidence)
         for token in tokens:
-            normalized = token.replace(".", "").replace(",", ".") if "," in token else token
+            if "," in token and "." in token:
+                normalized = token.replace(".", "").replace(",", ".") if token.rfind(",") > token.rfind(".") else token.replace(",", "")
+            elif "," in token:
+                normalized = token.replace(",", ".")
+            else:
+                normalized = token
             try:
                 if Decimal(normalized) == target:
                     return True
