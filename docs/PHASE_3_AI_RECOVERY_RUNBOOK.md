@@ -45,7 +45,7 @@ Use somente identificadores de modelos habilitados para sua conta e compatíveis
 - Até 18.000 caracteres por página (`ESCRITURA_AI_MAX_PAGE_CHARS`).
 - Até 180 KiB de payload (`ESCRITURA_AI_MAX_PAYLOAD_BYTES`).
 - Até 2 MiB de resposta (`ESCRITURA_AI_MAX_RESPONSE_BYTES`).
-- Timeout padrão de 45 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
+- Timeout padrão de 90 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
 - Prévia expira em 10 minutos (`ESCRITURA_AI_PREVIEW_TTL_SECONDS`).
 
 Aumentar limites pode elevar custos e exposição de dados. Faça isso somente após avaliação.
