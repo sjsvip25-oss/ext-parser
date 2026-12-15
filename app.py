@@ -278,6 +278,94 @@ def list_statement_document_transactions(
             'total': total,
         }
 
+
+@app.get('/api/documents/{document_id}/extraction-runs')
+def list_document_extraction_runs(document_id: str, u=Depends(auth)):
+    with db() as c:
+        owned = c.execute(
+            """SELECT 1 FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not owned:
+            raise HTTPException(404, 'Documento não encontrado.')
+        return [
+            dict(row) for row in c.execute(
+                """SELECT id,method,parser_name,parser_version,profile_version_id,
+                          status,started_at,finished_at,metrics_json,warnings_json,
+                          supersedes_run_id
+                   FROM ei_extraction_runs WHERE document_id=?
+                   ORDER BY started_at DESC""",
+                (document_id,),
+            )
+        ]
+
+
+@app.get('/api/documents/{document_id}/issues')
+def list_document_extraction_issues(
+    document_id: str,
+    extraction_run_id: str | None = None,
+    page: int = 1,
+    page_size: int = 100,
+    u=Depends(auth),
+):
+    if page < 1 or page_size < 1 or page_size > 200:
+        raise Invalid('Paginação inválida.')
+    with db() as c:
+        owned = c.execute(
+            """SELECT 1 FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not owned:
+            raise HTTPException(404, 'Documento não encontrado.')
+        if extraction_run_id:
+            run = c.execute(
+                "SELECT id FROM ei_extraction_runs WHERE id=? AND document_id=?",
+                (extraction_run_id, document_id),
+            ).fetchone()
+            if not run:
+                raise HTTPException(404, 'Processamento não encontrado.')
+            run_id = extraction_run_id
+        else:
+            latest = c.execute(
+                """SELECT id FROM ei_extraction_runs WHERE document_id=?
+                   ORDER BY started_at DESC LIMIT 1""",
+                (document_id,),
+            ).fetchone()
+            if not latest:
+                return {'items': [], 'page': page, 'page_size': page_size, 'total': 0}
+            run_id = latest['id']
+        total = c.execute(
+            "SELECT COUNT(*) FROM ei_extraction_issues WHERE document_id=? AND extraction_run_id=?",
+            (document_id, run_id),
+        ).fetchone()[0]
+        items = [
+            dict(row) for row in c.execute(
+                """SELECT id,page_number,category,severity,evidence,status,
+                          resolved_by,resolution,created_at,resolved_at
+                   FROM ei_extraction_issues
+                   WHERE document_id=? AND extraction_run_id=?
+                   ORDER BY created_at,id LIMIT ? OFFSET ?""",
+                (document_id, run_id, page_size, (page - 1) * page_size),
+            )
+        ]
+        return {
+            'extraction_run_id': run_id,
+            'items': items,
+            'page': page,
+            'page_size': page_size,
+            'total': total,
+        }
+
 @app.get('/api/companies/{i}/banks')
 def banks(i,u=Depends(auth)):
     with db() as c:own(c,u,i);return [dict(x) for x in c.execute('SELECT * FROM banks WHERE company=? AND active=1 ORDER BY code',(i,))]
