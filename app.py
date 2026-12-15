@@ -271,6 +271,34 @@ def get_statement_document(document_id: str, u=Depends(auth)):
         return dict(row)
 
 
+@app.get('/api/documents/{document_id}/file')
+def download_statement_document_original(document_id: str, u=Depends(auth)):
+    with db() as c:
+        row = c.execute(
+            """SELECT d.storage_key FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, 'Documento não encontrado.')
+        try:
+            original_path = PDF_STORAGE.resolve(row["storage_key"])
+        except DocumentStorageError as exc:
+            raise HTTPException(404, 'Arquivo original não encontrado.') from exc
+        c.execute(
+            """INSERT INTO ei_audit_events
+               (id,company_id,batch_id,document_id,actor,event_type,detail_json,occurred_at)
+               SELECT ?,company_id,batch_id,id,?,'document_original_opened','{}',?
+               FROM ei_statement_documents WHERE id=?""",
+            (uid(), u, now(), document_id),
+        )
+    return FileResponse(original_path, media_type='application/pdf')
+
+
 @app.get('/api/documents/{document_id}/pages')
 def list_statement_document_pages(
     document_id: str, extraction_run_id: str | None = None, u=Depends(auth)
