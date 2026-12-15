@@ -31,10 +31,11 @@ DEFAULT_MODELS = {"openai": "gpt-4.1-mini", "gemini": "gemini-3.8-flash"}
 
 
 class AIRecoveryError(ValueError):
-    def __init__(self, code: str, message: str, status_code: int = 400):
+    def __init__(self, code: str, message: str, status_code: int = 400, request_id: str | None = None):
         super().__init__(message)
         self.code = code
         self.status_code = status_code
+        self.request_id = request_id
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -371,7 +372,7 @@ class AIRecoveryService:
             raise AIRecoveryError(
                 "provider_not_configured",
                 "O provedor selecionado não está configurado no servidor. Configure a chave de API e gere uma nova prévia.",
-                503,
+                503, request_id=request_id,
             )
         with self.conn:
             self._audit(document, actor, "ai_recovery_submission_started", {
@@ -410,11 +411,12 @@ class AIRecoveryService:
             return self._public_request(row)
         except AIRecoveryError as exc:
             self._fail(request_id, document, actor, exc.code)
+            exc.request_id = request_id
             raise
         except Exception as exc:
             code = getattr(exc, "code", "provider_error")
             self._fail(request_id, document, actor, code)
-            raise AIRecoveryError(code, "Não foi possível concluir a interpretação com IA. Verifique a configuração e tente novamente com uma nova prévia.", 502) from exc
+            raise AIRecoveryError(code, "Não foi possível concluir a interpretação com IA. Verifique a configuração e tente novamente com uma nova prévia.", 502, request_id=request_id) from exc
 
     def get_request(self, request_id: str, actor: str) -> dict:
         row = self.conn.execute(
