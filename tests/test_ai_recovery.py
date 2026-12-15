@@ -175,11 +175,14 @@ def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
     def fake_gemini(request, timeout):
         captured["gemini_url"] = request.full_url
         captured["gemini_key"] = request.get_header("X-goog-api-key")
+        captured["gemini_body"] = json.loads(request.data.decode("utf-8"))
         return FakeResponse(gemini_envelope)
     with patch("ai_recovery.urllib.request.urlopen", side_effect=fake_gemini):
-        text, response_id, usage = service._call_provider("gemini", "gemini-2.5-flash", "secret-gemini", payload)
+        text, response_id, usage = service._call_provider("gemini", "gemini-3.8-flash", "secret-gemini", payload)
     assert text == "{}" and response_id is None
     assert captured["gemini_key"] == "secret-gemini"
+    assert "systemInstruction" in captured["gemini_body"]
+    assert captured["gemini_body"]["generationConfig"]["responseJsonSchema"]
     assert "secret-gemini" not in captured["gemini_url"]
     assert "?" not in captured["gemini_url"]
 
