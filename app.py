@@ -130,11 +130,12 @@ def get_processing_batch(batch_id,u=Depends(auth)):
 
 @app.post('/api/batches/{batch_id}/documents')
 async def upload_statement_document(batch_id: str, file: UploadFile = File(...), u=Depends(auth)):
-    # Content-Length is only an early rejection hint; the storage layer enforces
-    # the real byte limit while reading the spooled upload in bounded chunks.
-    # Starlette has already parsed multipart at this point. The actual file
-    # stream is still bounded by DocumentStorage.max_bytes.
+    # Authorize the batch/company/bank scope before consuming disk space.
     try:
+        with db() as c:
+            BatchService(c).assert_can_receive_document(batch_id, u)
+        # Starlette has already parsed multipart at this point. The storage
+        # layer enforces the actual file-size limit while reading bounded chunks.
         stored = PDF_STORAGE.store_chunks(
             iter(lambda: file.file.read(64 * 1024), b''),
             filename=file.filename,
