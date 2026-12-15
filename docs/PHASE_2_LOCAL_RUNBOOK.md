@@ -92,3 +92,19 @@ The script creates a timestamped backup containing:
 The script verifies the backup immediately after creating it. Keep backups outside the source repository and protect them as sensitive financial data.
 
 For a restore, stop the application, run `verify_backup(<backup-folder>)` from Python, preserve the current database and storage directory as a separate safety copy, then restore `base.sqlite3` to `ESCRITURA_DATA` and the backup's `documents` directory to `ESCRITURA_DOCUMENTS`. Restore both from the same timestamped backup; never mix a database from one backup with document files from another. Restart the application only after both locations have been restored. A restore rehearsal on a disposable copy is still required before production use.
+
+## 7. Non-destructive storage audit
+
+With the application stopped or in a quiet maintenance window, run:
+
+```powershell
+python storage_audit.py
+```
+
+The report lists:
+- database references whose files are missing;
+- stored files not referenced by any document/page result;
+- temporary upload artifacts left under `.tmp`;
+- unsafe references or symlinks escaping the storage root.
+
+This command is read-only. It never deletes orphaned or temporary files. Review the report and preserve evidence before any manual cleanup.
