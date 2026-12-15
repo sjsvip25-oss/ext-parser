@@ -59,7 +59,7 @@ class BatchService:
 
         if not re.fullmatch(r"[0-9a-f]{64}", str(content_sha256 or "")):
             raise WorkflowError("Hash do documento inválido.")
-        if not re.fullmatch(r"sha256/[0-9a-f]{2}/[0-9a-f]{64}\\.pdf", str(storage_key or "")):
+        if not re.fullmatch(r"sha256/[0-9a-f]{2}/[0-9a-f]{64}\.pdf", str(storage_key or "")):
             raise WorkflowError("Referência de armazenamento inválida.")
         if not isinstance(byte_size, int) or byte_size < 1:
             raise WorkflowError("Tamanho do documento inválido.")
