@@ -48,7 +48,7 @@ class DocumentEngine:
 
     def _authorized_document(self, document_id: str, actor: str):
         row = self.conn.execute(
-            """SELECT d.*, b.created_by AS batch_creator, c.owner AS company_owner,
+            """SELECT d.*, b.created_by AS batch_creator, b.status AS batch_status, c.owner AS company_owner,
                       c.active AS company_active, k.company AS bank_company,
                       k.active AS bank_active
                FROM ei_statement_documents d
@@ -66,6 +66,7 @@ class DocumentEngine:
             or not row["company_active"]
             or not row["bank_active"]
             or row["bank_company"] != row["company_id"]
+            or row["batch_status"] not in {"receiving", "processing", "review"}
         ):
             raise DocumentEngineError("Documento não encontrado.")
         return row
@@ -80,6 +81,11 @@ class DocumentEngine:
         run_id = uid()
         started = now()
         with self.conn:
+            if document["batch_status"] in {"receiving", "review"}:
+                self.conn.execute(
+                    "UPDATE ei_processing_batches SET status='processing',updated_at=? WHERE id=?",
+                    (started, document["batch_id"]),
+                )
             self.conn.execute(
                 """INSERT INTO ei_extraction_runs
                    (id,document_id,method,parser_name,status,started_at,supersedes_run_id)
@@ -363,6 +369,7 @@ class DocumentEngine:
                     document_id,
                 ),
             )
+            self._maybe_finish_batch(document, actor)
             self._audit(
                 document, actor, run_id, "extraction_finished",
                 {"document_status": report.status, "metrics": metrics},
@@ -440,6 +447,7 @@ class DocumentEngine:
                 "UPDATE ei_statement_documents SET status='incomplete' WHERE id=?",
                 (document["id"],),
             )
+            self._maybe_finish_batch(document, actor)
             self._audit(
                 document, actor, run_id, "extraction_failed",
                 {"failure_code": reason_code},
@@ -451,6 +459,27 @@ class DocumentEngine:
             "metrics": metrics,
             "reasons": ["A extração falhou; o documento precisa de revisão."],
         }
+
+
+    def _maybe_finish_batch(self, document, actor):
+        pending = self.conn.execute(
+            """SELECT COUNT(*) FROM ei_statement_documents
+               WHERE batch_id=? AND status IN ('uploaded','queued','processing')""",
+            (document["batch_id"],),
+        ).fetchone()[0]
+        batch = self.conn.execute(
+            "SELECT status FROM ei_processing_batches WHERE id=?",
+            (document["batch_id"],),
+        ).fetchone()
+        if pending == 0 and batch and batch["status"] == "processing":
+            self.conn.execute(
+                "UPDATE ei_processing_batches SET status='review',updated_at=? WHERE id=?",
+                (now(), document["batch_id"]),
+            )
+            self._audit(
+                document, actor, None, "batch_status_changed",
+                {"from": "processing", "to": "review"},
+            )
 
     def _audit(self, document, actor, run_id, event_type, detail):
         self.conn.execute(
