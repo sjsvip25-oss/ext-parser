@@ -195,3 +195,39 @@ def test_confirm_without_provider_key_records_consent_but_does_not_call_provider
     events = [r[0] for r in conn.execute("SELECT event_type FROM ei_audit_events WHERE document_id=?", (document_id,))]
     assert "ai_recovery_confirmed" in events
     assert "ai_recovery_submission_started" not in events
+
+
+def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeypatch):
+    conn, storage, _batch, document_id, *_ = setup_document(tmp_path)
+    parsed = parsed_result()
+    parsed.pages[0].text = "EXTRATO DE TESTE\nPIX RECEBIDO 10,00\n04/12/2026 TARIFA 3,00"
+    DocumentEngine(conn, storage, parser=QueueParser([parsed])).extract(document_id, "contabil")
+    service = AIRecoveryService(conn, storage)
+    preview = service.preview(document_id, "contabil", "openai", [1])
+    response = {
+        "schema_version": "1",
+        "transactions": [{
+            "page": 1, "date": "2026-12-04", "description": "TARIFA",
+            "amount": "-3.00", "currency": "BRL", "balance": None,
+            "counterparty": None, "reference": None,
+            "evidence": "04/12/2026 TARIFA 3,00",
+            "uncertain": True, "uncertainty_reason": "Revisar no PDF"
+        }],
+        "checkpoints": []
+    }
+    monkeypatch.setenv("OPENAI_API_KEY", "test-only-key")
+    monkeypatch.setattr(service, "_call_provider", lambda *_args: (json.dumps(response), "resp_mock", {"input_tokens": 12}))
+    result = service.confirm(document_id, "contabil", preview["preview_id"],
+                             preview["payload_sha256"], "openai", True, "idem-proposal-0001")
+    assert result["status"] == "proposed"
+    accepted = service.accept_for_review(result["request_id"], "contabil")
+    assert accepted["status"] == "accepted_for_review"
+    assert accepted["extraction_run_id"]
+    ai_tx = conn.execute(
+        "SELECT extraction_origin,is_candidate,amount_decimal FROM ei_extracted_transactions WHERE extraction_run_id=?",
+        (accepted["extraction_run_id"],),
+    ).fetchone()
+    assert tuple(ai_tx) == ("ai", 1, "-3.00")
+    run = conn.execute("SELECT method,status FROM ei_extraction_runs WHERE id=?", (accepted["extraction_run_id"],)).fetchone()
+    assert tuple(run) == ("ai_recovery", "review_required")
+    assert conn.execute("SELECT status FROM ei_statement_documents WHERE id=?", (document_id,)).fetchone()[0] == "review_required"
