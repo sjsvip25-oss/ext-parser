@@ -37,6 +37,13 @@ class AIRecoveryError(ValueError):
         self.status_code = status_code
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Never forward provider credentials or statement payloads through redirects."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -775,7 +782,8 @@ class AIRecoveryService:
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
         request = urllib.request.Request(url, data=_canonical(body), headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(request, timeout=PROVIDER_TIMEOUT) as response:
+            opener = urllib.request.build_opener(_NoRedirectHandler)
+            with opener.open(request, timeout=PROVIDER_TIMEOUT) as response:
                 raw = response.read(MAX_RESPONSE_BYTES + 1)
                 if len(raw) > MAX_RESPONSE_BYTES:
                     raise AIRecoveryError("provider_response_too_large", "A resposta do provedor excedeu o limite.", 502)
