@@ -21,6 +21,7 @@ from extrato_engine.normalize import normalize_text
 
 PROMPT_VERSION = "statement-recovery-1"
 SCHEMA_VERSION = "1"
+CONSENT_VERSION = "ai-recovery-consent-1"
 MAX_PAGES = int(os.environ.get("ESCRITURA_AI_MAX_PAGES", "12"))
 MAX_PAGE_CHARS = int(os.environ.get("ESCRITURA_AI_MAX_PAGE_CHARS", "18000"))
 MAX_PAYLOAD_BYTES = int(os.environ.get("ESCRITURA_AI_MAX_PAYLOAD_BYTES", str(180 * 1024)))
@@ -254,6 +255,7 @@ class AIRecoveryService:
             "page_characters": sum(len(p["statement_text"]) for p in payload_pages),
             "payload_bytes": len(raw_payload),
             "redactions": sorted(redaction_types),
+            "consent_version": CONSENT_VERSION,
         }
         return document, payload, manifest, _sha(payload)
 
@@ -283,7 +285,7 @@ class AIRecoveryService:
             "payload_bytes": manifest["payload_bytes"], "page_characters": manifest["page_characters"],
             "data_categories": manifest["data_categories"], "redactions": manifest["redactions"],
             "prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION,
-            "expires_at": expires,
+            "consent_version": CONSENT_VERSION, "expires_at": expires,
             "page_previews": [
                 {"page": page["page"], "text": page["statement_text"], "warnings": page["warnings"]}
                 for page in payload["pages"]
@@ -292,7 +294,7 @@ class AIRecoveryService:
         }
 
     def confirm(self, document_id: str, actor: str, preview_id: str, payload_sha256: str,
-                provider: str, confirmed: bool, idempotency_key: str) -> dict:
+                provider: str, confirmed: bool, consent_version: str, idempotency_key: str) -> dict:
         if confirmed is not True:
             raise AIRecoveryError("explicit_confirmation_required", "Confirme explicitamente o envio à IA.")
         if not isinstance(preview_id, str) or not re.fullmatch(r"[a-f0-9]{32}", preview_id):
@@ -313,6 +315,9 @@ class AIRecoveryService:
             raise AIRecoveryError("preview_not_found", "Prévia não encontrada.", 404)
         if preview["provider"] != provider or preview["payload_sha256"] != payload_sha256:
             raise AIRecoveryError("preview_mismatch", "A prévia, o provedor ou o conteúdo foram alterados.", 409)
+        preview_manifest = json.loads(preview["manifest_json"])
+        if consent_version != preview_manifest.get("consent_version"):
+            raise AIRecoveryError("consent_version_mismatch", "A versão da confirmação não corresponde à prévia. Gere uma nova prévia.", 409)
         if datetime.fromisoformat(preview["expires_at"]) <= _now():
             raise AIRecoveryError("preview_expired", "A prévia expirou. Gere uma nova prévia.", 409)
         existing = self.conn.execute(
@@ -365,6 +370,7 @@ class AIRecoveryService:
             self._audit(document, actor, "ai_recovery_confirmed", {
                 "request_id": request_id, "provider": provider, "model": model,
                 "payload_sha256": payload_sha256, "pages": pages,
+                "consent_version": consent_version,
             })
 
         if not api_key:
