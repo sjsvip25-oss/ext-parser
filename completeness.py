@@ -28,6 +28,8 @@ def evaluate_completeness(
     warnings: Iterable[str] = (),
     missing_source_pages: Iterable[int] = (),
     used_generic_fallback: bool = False,
+    period_start=None,
+    period_end=None,
 ) -> CompletenessReport:
     page_rows = list(pages)
     tx_rows = list(transactions)
@@ -106,10 +108,22 @@ def evaluate_completeness(
         for checkpoint in checkpoint_rows
         if getattr(checkpoint, "date", None) is not None
     }
+    transaction_dates = [
+        getattr(tx, "date", None) for tx in tx_rows
+        if getattr(tx, "date", None) is not None
+    ]
+    coverage_start = period_start or (min(transaction_dates) if transaction_dates else None)
+    coverage_end = period_end or (max(transaction_dates) if transaction_dates else None)
+    checkpoint_span_complete = (
+        bool(checkpoint_dates)
+        and (coverage_start is None or min(checkpoint_dates) <= coverage_start)
+        and (coverage_end is None or max(checkpoint_dates) >= coverage_end)
+    )
     daily_checkpoint_coverage_complete = (
         len(checkpoint_dates) >= 2
         and daily_checked == len(checkpoint_dates) - 1
         and daily_closed == daily_checked
+        and checkpoint_span_complete
     )
     balance_coverage_complete = (
         transaction_chain_complete or daily_checkpoint_coverage_complete
