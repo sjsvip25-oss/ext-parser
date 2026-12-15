@@ -695,7 +695,7 @@ class AIRecoveryService:
         if not txs and not checkpoints:
             raise AIRecoveryError("provider_empty_response", "A IA não identificou movimentações nem saldos com evidência.")
         source_text = {p["page"]: p["statement_text"] for p in payload_pages}
-        clean_txs, seen = [], set()
+        clean_txs, seen, seen_evidence = [], set(), set()
         for tx in txs:
             required_tx_fields = {"page", "date", "description", "amount", "currency", "balance",
                                   "counterparty", "reference", "evidence", "uncertain", "uncertainty_reason"}
@@ -756,7 +756,11 @@ class AIRecoveryService:
             signature = (tx["page"], tx_date, normalize_text(description).casefold(), amount)
             if signature in seen:
                 raise AIRecoveryError("provider_duplicate_candidate", "A resposta contém movimentações duplicadas.")
+            evidence_signature = (tx["page"], normalize_text(evidence).casefold())
+            if evidence_signature in seen_evidence:
+                raise AIRecoveryError("provider_duplicate_candidate", "A resposta reutiliza a mesma evidência para mais de uma movimentação.")
             seen.add(signature)
+            seen_evidence.add(evidence_signature)
             counterparty = self._optional_text(tx.get("counterparty"), 200)
             reference = self._optional_text(tx.get("reference"), 200)
             if counterparty and counterparty.casefold() not in evidence.casefold():
