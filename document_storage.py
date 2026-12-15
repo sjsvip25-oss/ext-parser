@@ -25,6 +25,13 @@ class DocumentStorageError(ValueError):
 
 
 @dataclass(frozen=True)
+class StoredPageText:
+    storage_key: str
+    sha256: str
+    byte_size: int
+
+
+@dataclass(frozen=True)
 class StoredDocument:
     storage_key: str
     sha256: str
@@ -192,6 +199,62 @@ class DocumentStorage:
         except OSError as exc:
             raise DocumentStorageError(
                 "storage_unavailable", "Não foi possível armazenar o documento com segurança."
+            ) from exc
+        finally:
+            try:
+                temp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+    def store_page_text(
+        self,
+        document_id: str,
+        run_id: str,
+        page_number: int,
+        text: str,
+        *,
+        max_text_bytes: int = 10 * 1024 * 1024,
+    ) -> StoredPageText:
+        """Store derived page text separately from the immutable source PDF."""
+        if not re.fullmatch(r"[a-f0-9]{32}", str(document_id or "")):
+            raise DocumentStorageError("derived_id_invalid", "Identificador de documento inválido.")
+        if not re.fullmatch(r"[a-f0-9]{32}", str(run_id or "")):
+            raise DocumentStorageError("derived_id_invalid", "Identificador de processamento inválido.")
+        if type(page_number) is not int or page_number < 1:
+            raise DocumentStorageError("derived_page_invalid", "Número de página inválido.")
+        raw = str(text or "").encode("utf-8")
+        if not raw:
+            raise DocumentStorageError("derived_text_empty", "Não há texto extraído para armazenar.")
+        if len(raw) > max_text_bytes:
+            raise DocumentStorageError("derived_text_too_large", "Texto extraído excede o limite permitido.")
+
+        digest = hashlib.sha256(raw).hexdigest()
+        key = f"derived_text/{document_id}/{run_id}/page-{page_number:04d}-{digest}.txt"
+        target = (self.root / key).resolve()
+        if self.root not in target.parents:
+            raise DocumentStorageError("storage_path_invalid", "Caminho de armazenamento inválido.")
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd, temp_name = tempfile.mkstemp(prefix="page-", suffix=".part", dir=target.parent)
+        temp_path = Path(temp_name)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(raw)
+                handle.flush()
+                os.fsync(handle.fileno())
+            try:
+                os.link(temp_path, target)
+                try:
+                    target.chmod(0o600)
+                except OSError:
+                    pass
+            except FileExistsError:
+                if target.stat().st_size != len(raw) or _sha256_file(target) != digest:
+                    raise DocumentStorageError("storage_collision", "Conflito ao armazenar texto derivado.")
+            return StoredPageText(key, digest, len(raw))
+        except OSError as exc:
+            raise DocumentStorageError(
+                "storage_unavailable", "Não foi possível armazenar o texto extraído."
             ) from exc
         finally:
             try:
