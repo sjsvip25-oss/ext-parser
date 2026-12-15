@@ -355,6 +355,13 @@ class AIRecoveryService:
 
         self.conn.commit()
         self.conn.execute("BEGIN IMMEDIATE")
+        current_source = self.conn.execute(
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
+            (document_id,),
+        ).fetchone()
+        if not current_source or current_source["id"] != preview["source_run_id"]:
+            self.conn.rollback()
+            raise AIRecoveryError("preview_stale", "A extração mudou antes do envio. Gere uma nova prévia.", 409)
         existing = self.conn.execute(
             "SELECT * FROM ei_ai_recovery_requests WHERE actor=? AND idempotency_key=?",
             (actor, idempotency_key),
@@ -471,6 +478,8 @@ class AIRecoveryService:
             return {"request_id": request_id, "status": row["status"], "extraction_run_id": row["extraction_run_id"]}
         if row["status"] != "proposed" or not row["result_json"]:
             raise AIRecoveryError("proposal_not_available", "Não há uma proposta validada disponível para revisão.", 409)
+        self.conn.commit()
+        self.conn.execute("BEGIN IMMEDIATE")
         preview_row = self.conn.execute(
             "SELECT source_run_id FROM ei_ai_recovery_previews WHERE id=?",
             (row["preview_id"],),
@@ -480,6 +489,7 @@ class AIRecoveryService:
             (row["document_id"],),
         ).fetchone()
         if not preview_row or not latest_deterministic or latest_deterministic["id"] != preview_row["source_run_id"]:
+            self.conn.rollback()
             raise AIRecoveryError("proposal_stale", "A extração determinística mudou. Gere uma nova prévia de IA.", 409)
         result = json.loads(row["result_json"])
         pages = json.loads(row["selected_pages_json"])
