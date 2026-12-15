@@ -310,9 +310,6 @@ class AIRecoveryService:
             raise AIRecoveryError("preview_stale", "O conteúdo da prévia mudou. Gere uma nova prévia.", 409)
         model = preview["model"]
         api_key = os.environ.get("OPENAI_API_KEY" if provider == "openai" else "GEMINI_API_KEY", "").strip()
-        if not api_key:
-            raise AIRecoveryError("provider_not_configured",
-                "O provedor selecionado não está configurado no servidor. Configure a chave de API e tente novamente.", 503)
 
         self.conn.commit()
         self.conn.execute("BEGIN IMMEDIATE")
@@ -343,6 +340,19 @@ class AIRecoveryService:
                  payload_sha256, json.dumps(pages), idempotency_key, confirmed_at,
                  confirmed_at, confirmed_at),
             )
+            self._audit(document, actor, "ai_recovery_confirmed", {
+                "request_id": request_id, "provider": provider, "model": model,
+                "payload_sha256": payload_sha256, "pages": pages,
+            })
+
+        if not api_key:
+            self._fail(request_id, document, actor, "provider_not_configured")
+            raise AIRecoveryError(
+                "provider_not_configured",
+                "O provedor selecionado não está configurado no servidor. Configure a chave de API e gere uma nova prévia.",
+                503,
+            )
+        with self.conn:
             self._audit(document, actor, "ai_recovery_submission_started", {
                 "request_id": request_id, "provider": provider, "model": model,
                 "payload_sha256": payload_sha256, "pages": pages,
