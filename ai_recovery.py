@@ -17,6 +17,8 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from extrato_engine.normalize import normalize_text
+
 PROMPT_VERSION = "statement-recovery-1"
 SCHEMA_VERSION = "1"
 MAX_PAGES = int(os.environ.get("ESCRITURA_AI_MAX_PAGES", "12"))
@@ -153,7 +155,7 @@ class AIRecoveryService:
 
     def _payload(self, document_id: str, actor: str, provider: str, pages: list[int], source_run_id: str | None = None):
         document = _owned_document(self.conn, document_id, actor)
-        if provider not in {"openai", "gemini"}:
+        if not isinstance(provider, str) or provider not in {"openai", "gemini"}:
             raise AIRecoveryError("provider_invalid", "Selecione OpenAI ou Gemini.")
         if not isinstance(pages, list) or not pages or len(pages) > MAX_PAGES:
             raise AIRecoveryError("page_selection_invalid", f"Selecione de 1 a {MAX_PAGES} páginas.")
@@ -271,6 +273,12 @@ class AIRecoveryService:
                 provider: str, confirmed: bool, idempotency_key: str) -> dict:
         if confirmed is not True:
             raise AIRecoveryError("explicit_confirmation_required", "Confirme explicitamente o envio à IA.")
+        if not isinstance(preview_id, str) or not re.fullmatch(r"[a-f0-9]{32}", preview_id):
+            raise AIRecoveryError("preview_id_invalid", "Identificador da prévia inválido.")
+        if not isinstance(payload_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", payload_sha256):
+            raise AIRecoveryError("payload_hash_invalid", "Hash da prévia inválido.")
+        if not isinstance(provider, str) or provider not in {"openai", "gemini"}:
+            raise AIRecoveryError("provider_invalid", "Selecione OpenAI ou Gemini.")
         if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", str(idempotency_key or "")):
             raise AIRecoveryError("idempotency_key_invalid", "Chave de idempotência inválida.")
         preview = self.conn.execute(
@@ -497,7 +505,7 @@ class AIRecoveryService:
             try:
                 signatures.add((
                     row["transaction_date"],
-                    re.sub(r"\s+", " ", (row["original_description"] or "").casefold()).strip(),
+                    normalize_text(row["original_description"] or ""),
                     Decimal(row["amount_decimal"]),
                 ))
             except (InvalidOperation, ValueError):
@@ -505,7 +513,7 @@ class AIRecoveryService:
         for tx in transactions:
             signature = (
                 tx["date"],
-                re.sub(r"\s+", " ", tx["description"].casefold()).strip(),
+                normalize_text(tx["description"]),
                 Decimal(tx["amount"]),
             )
             if signature in signatures:
@@ -538,7 +546,7 @@ class AIRecoveryService:
             data = json.loads(text)
         except (ValueError, TypeError) as exc:
             raise AIRecoveryError("provider_invalid_json", "O provedor retornou conteúdo que não é JSON válido.") from exc
-        if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+        if not isinstance(data, dict) or set(data) != {"schema_version", "transactions", "checkpoints"} or data.get("schema_version") != SCHEMA_VERSION:
             raise AIRecoveryError("provider_schema_invalid", "A resposta não corresponde ao schema de extração esperado.")
         txs = data.get("transactions")
         checkpoints = data.get("checkpoints", [])
@@ -726,10 +734,17 @@ class AIRecoveryService:
         return output_text, None, envelope.get("usageMetadata")
 
     def _fail(self, request_id, document, actor, code):
+        rejected_codes = {
+            "provider_invalid_json", "provider_schema_invalid", "provider_page_scope_invalid",
+            "provider_evidence_invalid", "provider_amount_invalid", "provider_amount_evidence_mismatch",
+            "provider_date_invalid", "provider_currency_invalid", "provider_duplicate_candidate",
+            "provider_deterministic_collision", "provider_response_too_large", "provider_empty_response",
+        }
+        status = "rejected" if code in rejected_codes else "failed"
         with self.conn:
             self.conn.execute(
-                "UPDATE ei_ai_recovery_requests SET status='failed',error_code=?,updated_at=? WHERE id=?",
-                (str(code)[:80], _stamp(), request_id),
+                "UPDATE ei_ai_recovery_requests SET status=?,error_code=?,updated_at=? WHERE id=?",
+                (status, str(code)[:80], _stamp(), request_id),
             )
             self._audit(document, actor, "ai_recovery_failed", {"request_id": request_id, "error_code": str(code)[:80]})
 
