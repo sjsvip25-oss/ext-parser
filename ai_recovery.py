@@ -326,10 +326,15 @@ class AIRecoveryService:
             if existing["preview_id"] != preview_id or existing["payload_sha256"] != payload_sha256:
                 raise AIRecoveryError("idempotency_conflict", "A chave de idempotência já foi utilizada em outro envio.", 409)
             return self._public_request(existing)
-        if self.conn.execute(
-            "SELECT 1 FROM ei_ai_recovery_requests WHERE preview_id=?", (preview_id,)
-        ).fetchone():
-            raise AIRecoveryError("preview_already_submitted", "Esta prévia já foi enviada. Gere uma nova prévia para outra tentativa.", 409)
+        submitted = self.conn.execute(
+            "SELECT id FROM ei_ai_recovery_requests WHERE preview_id=?", (preview_id,)
+        ).fetchone()
+        if submitted:
+            raise AIRecoveryError(
+                "preview_already_submitted",
+                "Esta prévia já foi enviada. Consulte o identificador da solicitação ou gere uma nova prévia.",
+                409, request_id=submitted["id"],
+            )
         if datetime.fromisoformat(preview["expires_at"]) <= _now():
             raise AIRecoveryError("preview_expired", "A prévia expirou. Gere uma nova prévia.", 409)
 
@@ -358,7 +363,11 @@ class AIRecoveryService:
         ).fetchone()
         if submitted_preview:
             self.conn.rollback()
-            raise AIRecoveryError("preview_already_submitted", "Esta prévia já foi enviada. Gere uma nova prévia para outra tentativa.", 409)
+            raise AIRecoveryError(
+                "preview_already_submitted",
+                "Esta prévia já foi enviada. Consulte o identificador da solicitação ou gere uma nova prévia.",
+                409, request_id=submitted_preview["id"],
+            )
         request_id = _id()
         confirmed_at = _stamp()
         with self.conn:
