@@ -190,6 +190,12 @@ class AIRecoveryService:
         ).fetchone()
         if not run:
             raise AIRecoveryError("source_run_invalid", "A extração de origem não está disponível.", 409)
+        latest_deterministic = self.conn.execute(
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
+            (document_id,),
+        ).fetchone()
+        if not latest_deterministic or latest_deterministic["id"] != source_run_id:
+            raise AIRecoveryError("source_run_stale", "A extração mudou desde a prévia. Atualize o documento e gere uma nova prévia.", 409)
 
         page_rows = self.conn.execute(
             """SELECT page_number,source_mode,processing_status,extracted_text_key,
@@ -465,6 +471,16 @@ class AIRecoveryService:
             return {"request_id": request_id, "status": row["status"], "extraction_run_id": row["extraction_run_id"]}
         if row["status"] != "proposed" or not row["result_json"]:
             raise AIRecoveryError("proposal_not_available", "Não há uma proposta validada disponível para revisão.", 409)
+        preview_row = self.conn.execute(
+            "SELECT source_run_id FROM ei_ai_recovery_previews WHERE id=?",
+            (row["preview_id"],),
+        ).fetchone()
+        latest_deterministic = self.conn.execute(
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
+            (row["document_id"],),
+        ).fetchone()
+        if not preview_row or not latest_deterministic or latest_deterministic["id"] != preview_row["source_run_id"]:
+            raise AIRecoveryError("proposal_stale", "A extração determinística mudou. Gere uma nova prévia de IA.", 409)
         result = json.loads(row["result_json"])
         pages = json.loads(row["selected_pages_json"])
         run_id = _id()
