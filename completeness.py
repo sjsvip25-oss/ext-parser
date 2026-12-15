@@ -53,6 +53,9 @@ def evaluate_completeness(
     if unreadable:
         incomplete = True
         reasons.append("Uma ou mais páginas não produziram extração utilizável.")
+    if any(getattr(page, "processing_status", None) == "review_required" for page in page_rows):
+        review = True
+        reasons.append("Uma ou mais páginas possuem resultado que exige revisão.")
 
     missing = sorted(set(missing_source_pages))
     if missing:
@@ -86,7 +89,7 @@ def evaluate_completeness(
     if checked_balances == 0:
         review = True
         reasons.append("Não houve evidência suficiente para executar uma verificação independente de saldos.")
-    if any(getattr(page, "source_mode", None) == "ocr" for page in page_rows):
+    if any(getattr(page, "source_mode", None) in {"ocr", "mixed"} for page in page_rows):
         review = True
         reasons.append("O documento contém páginas processadas por OCR e requer conferência.")
     if used_generic_fallback:
