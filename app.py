@@ -470,6 +470,7 @@ def _ai_recovery_error(exc: AIRecoveryError):
     raise HTTPException(exc.status_code, {"code": exc.code, "message": str(exc)})
 
 
+@app.post('/api/v1/documents/{document_id}/ai-recovery/preview')
 @app.post('/api/documents/{document_id}/ai-recovery/preview')
 def preview_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
     try:
@@ -481,6 +482,7 @@ def preview_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
         _ai_recovery_error(exc)
 
 
+@app.post('/api/v1/documents/{document_id}/ai-recovery/confirm')
 @app.post('/api/documents/{document_id}/ai-recovery/confirm')
 def confirm_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
     try:
@@ -497,6 +499,7 @@ def confirm_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
         _ai_recovery_error(exc)
 
 
+@app.get('/api/v1/ai-recovery/{request_id}')
 @app.get('/api/ai-recovery/{request_id}')
 def get_ai_recovery(request_id: str, u=Depends(auth)):
     try:
@@ -506,6 +509,7 @@ def get_ai_recovery(request_id: str, u=Depends(auth)):
         _ai_recovery_error(exc)
 
 
+@app.post('/api/v1/ai-recovery/{request_id}/accept-for-review')
 @app.post('/api/ai-recovery/{request_id}/accept-for-review')
 def accept_ai_recovery_for_review(request_id: str, u=Depends(auth)):
     try:
@@ -515,6 +519,7 @@ def accept_ai_recovery_for_review(request_id: str, u=Depends(auth)):
         _ai_recovery_error(exc)
 
 
+@app.post('/api/v1/ai-recovery/{request_id}/reject')
 @app.post('/api/ai-recovery/{request_id}/reject')
 def reject_ai_recovery(request_id: str, body: dict, u=Depends(auth)):
     try:
