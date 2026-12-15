@@ -1,7 +1,11 @@
 import json
 import sqlite3
+import sys
+from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ai_recovery import AIRecoveryError, AIRecoveryService, migrate_ai_schema
 from document_engine import DocumentEngine
