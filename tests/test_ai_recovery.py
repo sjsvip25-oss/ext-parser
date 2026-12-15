@@ -165,7 +165,10 @@ def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
         captured["openai_auth"] = request.get_header("Authorization")
         captured["timeout"] = timeout
         return FakeResponse(envelope)
-    with patch("ai_recovery.urllib.request.urlopen", side_effect=fake_openai):
+    class FakeOpener:
+        def open(self, request, timeout):
+            return fake_openai(request, timeout)
+    with patch("ai_recovery.urllib.request.build_opener", return_value=FakeOpener()):
         text, response_id, usage = service._call_provider("openai", "gpt-4.1-mini", "secret-openai", payload)
     assert text == "{}" and response_id == "resp_test" and usage["input_tokens"] == 4
     assert captured["openai_auth"] == "Bearer secret-openai"
@@ -177,7 +180,10 @@ def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
         captured["gemini_key"] = request.get_header("X-goog-api-key")
         captured["gemini_body"] = json.loads(request.data.decode("utf-8"))
         return FakeResponse(gemini_envelope)
-    with patch("ai_recovery.urllib.request.urlopen", side_effect=fake_gemini):
+    class FakeGeminiOpener:
+        def open(self, request, timeout):
+            return fake_gemini(request, timeout)
+    with patch("ai_recovery.urllib.request.build_opener", return_value=FakeGeminiOpener()):
         text, response_id, usage = service._call_provider("gemini", "gemini-3.8-flash", "secret-gemini", payload)
     assert text == "{}" and response_id is None
     assert captured["gemini_key"] == "secret-gemini"
@@ -260,3 +266,10 @@ def test_ai_response_rejects_inconsistent_consecutive_running_balances():
             "statement_text": "PIX 10,00 SALDO 110,00\nPAGAMENTO 5,00 SALDO 104,00"
         }])
     assert error.value.code == "provider_balance_inconsistent"
+
+
+
+def test_provider_redirects_are_disabled():
+    from ai_recovery import _NoRedirectHandler
+    handler = _NoRedirectHandler()
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.invalid/") is None
