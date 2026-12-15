@@ -67,7 +67,7 @@ def test_ai_response_requires_literal_source_evidence_and_selected_page():
         "schema_version": "1",
         "transactions": [{
             "page": 2, "date": "2026-12-05", "description": "PIX RECEBIDO",
-            "amount": "150.00", "currency": "BRL", "balance": None,
+            "amount": "150.00", "currency": None, "balance": None,
             "counterparty": None, "reference": None,
             "evidence": "05/12/2026 PIX RECEBIDO 150,00",
             "uncertain": True, "uncertainty_reason": "Revisão humana necessária"
@@ -212,7 +212,7 @@ def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeyp
         "schema_version": "1",
         "transactions": [{
             "page": 1, "date": "2026-12-04", "description": "TARIFA",
-            "amount": "-3.00", "currency": "BRL", "balance": None,
+            "amount": "-3.00", "currency": None, "balance": None,
             "counterparty": None, "reference": None,
             "evidence": "04/12/2026 TARIFA 3,00",
             "uncertain": True, "uncertainty_reason": "Revisar no PDF"
