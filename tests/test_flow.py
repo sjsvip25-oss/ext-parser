@@ -315,3 +315,39 @@ def test_document_extraction_api_returns_conservative_review_and_preserves_retry
     issues = client.get(f'/api/documents/{document_id}/issues')
     assert issues.status_code == 200
     assert issues.json()['extraction_run_id'] == second.json()['extraction_run_id']
+
+def test_document_and_extraction_apis_enforce_user_ownership():
+    import fitz
+
+    req('POST', '/api/users', json={'username':'doc_owner','password':'password-doc-owner'})
+    req('POST', '/api/users', json={'username':'doc_intruder','password':'password-doc-intruder'})
+    owner = login_as('doc_owner', 'password-doc-owner')
+    intruder = login_as('doc_intruder', 'password-doc-intruder')
+
+    company = owner.post('/api/companies', json={'legal':'Empresa do proprietário'}).json()['id']
+    bank = owner.post(f'/api/companies/{company}/banks', json={'code':'8'}).json()['id']
+    batch = owner.post('/api/batches', json={'company_id':company,'bank_id':bank}).json()
+    pdf = fitz.open()
+    pdf.new_page().insert_text((72,72),'EXTRATO TESTE')
+    raw = pdf.tobytes()
+    pdf.close()
+    uploaded = owner.post(
+        f"/api/batches/{batch['id']}/documents",
+        files={'file':('extrato.pdf',raw,'application/pdf')},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    document_id = uploaded.json()['id']
+
+    protected_paths = [
+        f'/api/documents/{document_id}',
+        f'/api/documents/{document_id}/pages',
+        f'/api/documents/{document_id}/transactions',
+        f'/api/documents/{document_id}/issues',
+        f'/api/documents/{document_id}/extraction-runs',
+    ]
+    for path in protected_paths:
+        assert intruder.get(path).status_code == 404
+    assert intruder.post(
+        f'/api/documents/{document_id}/extraction-runs'
+    ).status_code == 404
+    assert owner.get(f'/api/documents/{document_id}').status_code == 200
