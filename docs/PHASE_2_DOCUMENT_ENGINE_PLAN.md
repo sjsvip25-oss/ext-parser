@@ -301,7 +301,7 @@ New automated tests cover:
 - extraction persistence, retry history, and failure handling;
 - authenticated PDF upload and extraction API smoke flows.
 
-**Verification limitation:** the GitHub Actions workflow has been committed, but no workflow run was returned by the repository connection when checked. Therefore these tests must be treated as added, not as passing. Do not deploy or merge based on this progress report. The next engineering gate is to obtain an actual test run and fix any failures before adding more extraction behavior.
+**Verification:** GitHub Actions run #38 completed successfully on commit `101f3a09bd44fca8cb242bb17e8133fb9074f7de`. The root Phase 1/2 suite passed **41 tests**, and the legacy application regression suite passed **12 tests** (53 total). Both suites emitted one non-blocking Starlette/httpx TestClient deprecation warning. The first CI run exposed a document-ID scoping defect in the extraction persistence method; it was corrected, and the subsequent full run passed. No test failure is being hidden.
 
 ### Remaining Phase 2 work
 
@@ -314,3 +314,17 @@ New automated tests cover:
 7. Perform final code/security review and Phase 2 acceptance gate.
 
 No AI provider calls, automatic layout creation, accounting classification, or Domínio export have been introduced.
+
+## 15. Verified CI result
+
+- Workflow: `Python tests`
+- Run: `49534490329` (run number 38)
+- Branch: `phase-2/document-engine-from-phase-1`
+- Tested commit: `101f3a09bd44fca8cb242bb17e8133fb9074f7de`
+- Root tests: **41 passed**
+- Legacy application tests: **12 passed**
+- Overall conclusion: **success**
+
+The only test warnings were Starlette's deprecation notice about using `httpx` with `starlette.testclient`; this did not affect test results. Keep the warning visible for future dependency maintenance.
+
+The successful run verifies the current code snapshot at the tested commit. Any later commit must trigger and pass the workflow again before it is treated as verified. The branch has subsequent documentation/setup changes only if their commits are newer than the tested SHA; rerun CI against the current branch head before merge or deployment.
