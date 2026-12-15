@@ -675,6 +675,21 @@ class AIRecoveryService:
                 "evidence": evidence, "uncertain": bool(tx.get("uncertain", True)),
                 "uncertainty_reason": self._optional_text(tx.get("uncertainty_reason"), 500),
             })
+        transactions_by_page: dict[int, list[dict]] = {}
+        for tx in clean_txs:
+            transactions_by_page.setdefault(tx["page"], []).append(tx)
+        for page_number, page_transactions in transactions_by_page.items():
+            page_text = source_text[page_number]
+            page_transactions.sort(key=lambda tx: page_text.find(tx["evidence"]))
+            for previous, current in zip(page_transactions, page_transactions[1:]):
+                if previous["balance"] is None or current["balance"] is None:
+                    continue
+                expected_balance = Decimal(previous["balance"]) + Decimal(current["amount"])
+                if expected_balance != Decimal(current["balance"]):
+                    raise AIRecoveryError(
+                        "provider_balance_inconsistent",
+                        "A sequência de saldos não fecha com os valores das movimentações. A proposta foi bloqueada."
+                    )
         clean_checkpoints = []
         for cp in checkpoints:
             if not isinstance(cp, dict) or type(cp.get("page")) is not int or cp["page"] not in selected_pages:
