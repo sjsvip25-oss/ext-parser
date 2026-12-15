@@ -389,6 +389,20 @@ class AIRecoveryService:
                 "Esta prévia já foi enviada. Consulte o identificador da solicitação ou gere uma nova prévia.",
                 409, request_id=submitted_preview["id"],
             )
+        active_request = self.conn.execute(
+            """SELECT id FROM ei_ai_recovery_requests
+               WHERE document_id=? AND payload_sha256=?
+                 AND status IN ('submitted','response_received','validating')
+               ORDER BY created_at DESC LIMIT 1""",
+            (document_id, payload_sha256),
+        ).fetchone()
+        if active_request:
+            self.conn.rollback()
+            raise AIRecoveryError(
+                "request_in_progress",
+                "Já existe uma solicitação com este mesmo conteúdo em andamento. Consulte o status antes de tentar novamente.",
+                409, request_id=active_request["id"],
+            )
         request_id = _id()
         confirmed_at = _stamp()
         with self.conn:
@@ -471,6 +485,23 @@ class AIRecoveryService:
         ).fetchone()
         if not row:
             raise AIRecoveryError("request_not_found", "Solicitação não encontrada.", 404)
+        if row["status"] in {"submitted", "response_received", "validating"}:
+            age = (_now() - datetime.fromisoformat(row["updated_at"])).total_seconds()
+            if age > max(PROVIDER_TIMEOUT * 3, 300):
+                document = _owned_document(self.conn, row["document_id"], actor)
+                with self.conn:
+                    self.conn.execute(
+                        """UPDATE ei_ai_recovery_requests
+                           SET status='failed',error_code='provider_outcome_unknown',updated_at=?
+                           WHERE id=? AND status IN ('submitted','response_received','validating')""",
+                        (_stamp(), request_id),
+                    )
+                    self._audit(document, actor, "ai_recovery_interrupted", {
+                        "request_id": request_id, "error_code": "provider_outcome_unknown",
+                    })
+                row = self.conn.execute(
+                    "SELECT * FROM ei_ai_recovery_requests WHERE id=?", (request_id,)
+                ).fetchone()
         return self._public_request(row)
 
     def accept_for_review(self, request_id: str, actor: str) -> dict:
