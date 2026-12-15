@@ -272,6 +272,11 @@ class AIRecoveryService:
         expires = _stamp(_now() + timedelta(seconds=PREVIEW_TTL_SECONDS))
         with self.conn:
             self.conn.execute(
+                """DELETE FROM ei_ai_recovery_previews
+                   WHERE expires_at<? AND id NOT IN (SELECT preview_id FROM ei_ai_recovery_requests)""",
+                (created,),
+            )
+            self.conn.execute(
                 """INSERT INTO ei_ai_recovery_previews
                    (id,document_id,actor,provider,model,source_run_id,selected_pages_json,
                     payload_sha256,manifest_json,prompt_version,schema_version,expires_at,created_at)
