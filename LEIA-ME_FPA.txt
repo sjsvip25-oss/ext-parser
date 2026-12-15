@@ -1,0 +1,18 @@
+ESCRITURA INTELIGENTE - INTELIGÊNCIA FINANCEIRA / FP&A
+
+1. Feche o programa e a janela CMD.
+2. Faça backup da pasta inteira, inclusive dados/.
+3. Extraia este ZIP NA RAIZ da Fase 5.0 já atualizada com o pacote de regras e aprovação.
+4. Substitua os arquivos solicitados, mantendo os caminhos internos.
+5. Inicie normalmente e pressione Ctrl+F5 no navegador.
+6. Menu Gestão > Inteligência financeira · FP&A.
+7. Selecione a empresa. Confira as naturezas gerenciais do PDC antes de interpretar os resultados.
+
+Não há novas dependências ou necessidade de importar novamente os extratos.
+A atualização cria uma tabela aditiva de naturezas gerenciais. Não modifica partidas,
+regras, originais ou extração. Inclui somente app.py, fpa.py, shell.js, três arquivos
+novos de interface e documentação/testes. Leia docs/RELEASE_FPA.md para metodologia.
+
+IMPORTANTE: análise dos dados bancários disponíveis, não DRE oficial por competência.
+Extratos sobrepostos são excluídos para não contar movimentos duas vezes; valores
+Excel legados ainda não são agregados. Saldos são observações por data e banco.

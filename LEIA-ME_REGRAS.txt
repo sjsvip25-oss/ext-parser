@@ -1,0 +1,30 @@
+ESCRITURA INTELIGENTE - POLIMENTO DE REGRAS E REVISAO (FASE 5)
+
+1. Feche o aplicativo e a janela do CMD.
+2. Faça uma cópia de segurança da pasta do aplicativo, incluindo a pasta de dados.
+3. Extraia este ZIP na pasta principal, onde ficam app.py e accounting.py. Autorize substituir os arquivos.
+4. Inicie usando o seu inicializador habitual e pressione Ctrl+F5 no navegador.
+
+Arquivos: app.py, accounting.py, Escritura_Inteligente/static/accounting.html,
+accounting.js, accounting-polish.css (novo). Não substitui inicializador, motor PDF, IA ou documentos.
+O banco recebe automaticamente a migração 6, que adiciona uma tabela de regras manuais.
+As regras aprendidas anteriores e os lançamentos aprovados são mantidos.
+
+REGRAS: selecione empresa e conta bancária, consulte as regras, crie, edite ou exclua.
+A exclusão é lógica: a regra fica inativa, com motivo registrado. Editar cria nova versão
+manual e inativa a anterior. As regras legadas do Excel aparecem apenas para consulta;
+seu gerenciamento continua no módulo Excel. Regras manuais vinculadas ao plano ativo.
+A correspondência exata usa texto normalizado (acentos e pontuação não distinguem regras).
+Palavra-chave corresponde a palavras completas consecutivas. A similaridade continua
+sendo apenas sugestão para revisão, nunca aprovação automática.
+
+REVISAO: Aprovar selecionados (sem aprender) e Aprovar e aprender selecionados
+(partidas simples, até 600; histórico exato e sentido). Regras iguais são reutilizadas;
+conflito rejeita todo o lote, sem alterações parciais. Confirmações nativas de aprovação
+foram retiradas; notificações não bloqueiam a tela. Revogar/excluir requer motivo inline.
+A ativação de plano continua com confirmação; formulários de divisão/preenchimento continuam.
+
+VALIDACAO: 115 testes Python aprovados (7 novos testes; dois casos antigos atualizados
+para refletir o PDC corrigido e migrações; um caso parametrizado obsoleto removido).
+Quatro rotas reais verificadas via TestClient; UI Chromium verificada com backend simulado.
+Não houve teste de execução no Windows ou acesso ao banco de dados do usuário.

@@ -1,0 +1,23 @@
+ESCRITURA INTELIGENTE - FASE 6
+Exportacao contabil: Dominio Sistemas + XLSX
+
+1. Feche o servidor e faca backup da pasta inteira, inclusive dados.
+2. Extraia o ZIP de atualizacao na raiz do aplicativo (app.py e run_phase2.py).
+3. Substitua os arquivos solicitados. Mantenha seu inicializador e seus dados.
+4. Inicie como antes. Pressione Ctrl+F5 no navegador.
+5. Menu Contabilidade > Exportacao contabil - Dominio / XLSX.
+6. Cadastre CNPJ valido, selecione empresa/periodo, confira e gere o lote.
+7. Baixe TXT ou XLSX. NAO importe ambos: sao os mesmos lancamentos.
+8. Primeiro teste no Dominio: Utilitarios > Importacao > Importacao Padrao > Leiaute Dominio Sistemas com Separador.
+
+A integracao e por arquivo, nao por API. Nao foi homologada dentro do Dominio.
+Leia docs/RELEASE_6.md para detalhes, limitacoes e procedimento de cancelamento.
+TXT e XLSX novos sao gerados a partir dos PDFs conciliados e aprovados.
+O fluxo de importacao e exportacao Excel anterior continua disponivel.
+TXT suporta partidas simples e divididas com um lado unico, sem filial/centro de custo/SCP.
+TXT e XLSX do novo lote exigem CNPJ numerico valido.
+TXT usa Windows-1252 e pipe; nao e o antigo formato de ponto e virgula.
+TXT e XLSX conservam os valores aprovados. Confira a empresa de destino antes de importar.
+Os arquivos ficam locais; nao ha envio externo nem nova dependencia.
+O cancelamento local nao estorna o ERP. Confira os lotes antes de reimportar.
+A geracao nao altera os lancamentos, PDC, regras ou FP&A.

@@ -1,0 +1,37 @@
+ESCRITURA INTELIGENTE - CORRECAO PONTUAL FASE 5.0
+
+1. Feche o aplicativo e o servidor (janela CMD).
+2. Faca backup da pasta do aplicativo, incluindo dados.
+3. Extraia o conteudo deste ZIP na pasta principal, ao lado de run_phase2.py.
+   Substitua document_storage.py e Escritura_Inteligente/static/ai-recovery.js.
+   Os arquivos INICIAR_COM_IA.bat e iniciar_com_ia.py sao novos e opcionais.
+   Nao substitua accounting.py nem apague dados, o PDF ou o ambiente virtual.
+4. Inicie normalmente, ou execute INICIAR_COM_IA.bat para informar uma chave
+   de API apenas para a sessao atual (o ambiente virtual ja deve existir).
+5. No navegador, pressione Ctrl+F5. Abra Extratos PDF, selecione o documento
+   existente e clique Executar extracao normal. Nao reenvie o PDF.
+6. Se estiver conciliado, o botao Conferir e aprovar lancamentos encaminhara
+   para a revisao contabil. O plano ativo e as contas validas continuam exigidos.
+7. Para testar IA, marque uma pagina com texto, escolha o provedor e prepare
+   a previa local. O envio efetivo exige chave, acesso ao modelo e quota,
+   alem de confirmacao explicita da previa. Evite dados reais sensiveis.
+
+Configuracao opcional: crie a chave em https://platform.openai.com/api-keys
+ou https://aistudio.google.com/apikey. Nunca compartilhe a chave no chat.
+O inicializador opcional nao grava as chaves em arquivo ou banco de dados.
+O ambiente do processo e seus filhos contem a chave durante a sessao.
+
+A correcao encurta o caminho do texto derivado (mantem leitura do formato
+anterior), usa renomeacao exclusiva no Windows e acrescenta diagnostico
+sem gravar conteudo do texto nos logs. Nao remove bloqueios contabeis.
+Se persistir, informe apenas o codigo mostrado junto ao erro e a linha
+' Derived page text ... errno=... winerror=... path_length=... ' do CMD.
+
+Validacao: 109 testes Python da distribuicao original, 3 regressivos novos
+(incluindo reprocessamento do PDF Sisprime, com 14 movimentos e previas locais),
+3 testes de upload JS e 2 testes novos de navegacao e bloqueio com DOM simulado.
+Inicializador Python testado com entrada e servidor simulados. Windows e
+provedores externos nao testados diretamente. A causa especifica no seu PC
+nao foi confirmada. Com a correcao anterior do PDC, 107 dos 109 testes originais
+passaram: os dois restantes exigem regras antigas de classificacao e migracao.
+Este pacote nao altera accounting.py nem o esquema do banco de dados.
