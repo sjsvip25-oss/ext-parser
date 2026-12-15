@@ -34,8 +34,7 @@ def test_ocr_is_decided_per_page_for_mixed_document(tmp_path):
 
 def test_ocr_failure_is_retained_as_page_level_failure(tmp_path):
     path = tmp_path / "scanned.pdf"
-    path.write_bytes(make_mixed_pdf()[0:0] if False else make_mixed_pdf())
-    # Replace page one with a blank page to force the OCR path.
+    # A blank page has no digital text and therefore exercises the OCR path.
     doc = fitz.open()
     doc.new_page()
     raw = doc.tobytes()
