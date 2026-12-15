@@ -483,6 +483,23 @@ class AIRecoveryService:
             })
         return {"request_id": request_id, "status": "rejected"}
 
+    @staticmethod
+    def _amount_supported_by_evidence(amount_text: str, evidence: str) -> bool:
+        """Require the absolute monetary value to occur literally in the source excerpt."""
+        try:
+            target = abs(Decimal(amount_text))
+        except (InvalidOperation, ValueError):
+            return False
+        tokens = re.findall(r"(?<![\\d])(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)[,.]\\d{2}(?![\\d])", evidence)
+        for token in tokens:
+            normalized = token.replace(".", "").replace(",", ".") if "," in token else token
+            try:
+                if Decimal(normalized) == target:
+                    return True
+            except InvalidOperation:
+                continue
+        return False
+
     def _validate_response(self, text: str, selected_pages: list[int], payload_pages: list[dict]) -> dict:
         if len(text.encode("utf-8")) > MAX_RESPONSE_BYTES:
             raise AIRecoveryError("provider_response_too_large", "A resposta do provedor excedeu o limite.")
@@ -499,8 +516,14 @@ class AIRecoveryService:
         source_text = {p["page"]: p["statement_text"] for p in payload_pages}
         clean_txs, seen = [], set()
         for tx in txs:
-            if not isinstance(tx, dict) or type(tx.get("page")) is not int or tx["page"] not in selected_pages:
+            required_tx_fields = {"page", "date", "description", "amount", "currency", "balance",
+                                  "counterparty", "reference", "evidence", "uncertain", "uncertainty_reason"}
+            if not isinstance(tx, dict) or set(tx) != required_tx_fields:
+                raise AIRecoveryError("provider_schema_invalid", "A movimentação não corresponde ao schema obrigatório.")
+            if type(tx.get("page")) is not int or tx["page"] not in selected_pages:
                 raise AIRecoveryError("provider_page_scope_invalid", "A resposta referencia uma página não selecionada.")
+            if type(tx.get("uncertain")) is not bool:
+                raise AIRecoveryError("provider_schema_invalid", "Indicador de incerteza inválido.")
             evidence = tx.get("evidence")
             description = tx.get("description")
             amount = tx.get("amount")
@@ -510,14 +533,20 @@ class AIRecoveryService:
                 raise AIRecoveryError("provider_schema_invalid", "Descrição de movimentação inválida.")
             if not isinstance(amount, str) or len(amount) > 40:
                 raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação inválido.")
+            if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", amount):
+                raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação não está em formato decimal canônico.")
             try:
                 decimal_amount = Decimal(amount)
                 if not decimal_amount.is_finite() or abs(decimal_amount) > Decimal("999999999999999"):
                     raise InvalidOperation
             except (InvalidOperation, ValueError):
                 raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação não é um decimal válido.")
+            if not self._amount_supported_by_evidence(amount, evidence):
+                raise AIRecoveryError("provider_amount_evidence_mismatch", "O valor informado não aparece na evidência literal.")
             tx_date = tx.get("date")
             if tx_date is not None:
+                if not isinstance(tx_date, str):
+                    raise AIRecoveryError("provider_date_invalid", "Data da movimentação inválida.")
                 try:
                     date.fromisoformat(tx_date)
                 except (ValueError, TypeError):
@@ -552,10 +581,16 @@ class AIRecoveryService:
             if not isinstance(cp, dict) or type(cp.get("page")) is not int or cp["page"] not in selected_pages:
                 raise AIRecoveryError("provider_page_scope_invalid", "Um checkpoint referencia uma página não selecionada.")
             evidence, amount, kind = cp.get("evidence"), cp.get("amount"), cp.get("type")
+            if set(cp) != {"page", "date", "amount", "type", "evidence"}:
+                raise AIRecoveryError("provider_schema_invalid", "Checkpoint não corresponde ao schema obrigatório.")
             if not isinstance(evidence, str) or not evidence or evidence not in source_text[cp["page"]]:
                 raise AIRecoveryError("provider_evidence_invalid", "Um saldo não possui evidência literal na página de origem.")
             if kind not in {"opening", "daily", "closing", "other"} or not isinstance(amount, str):
                 raise AIRecoveryError("provider_schema_invalid", "Checkpoint inválido.")
+            if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", amount):
+                raise AIRecoveryError("provider_amount_invalid", "Valor de checkpoint em formato inválido.")
+            if not self._amount_supported_by_evidence(amount, evidence):
+                raise AIRecoveryError("provider_amount_evidence_mismatch", "O valor do checkpoint não aparece na evidência literal.")
             try:
                 if not Decimal(amount).is_finite():
                     raise InvalidOperation
