@@ -75,6 +75,7 @@ class PageExtraction:
     source_mode: str
     processing_status: str
     warning: Optional[str] = None
+    text: str = ""
 
 
 @dataclass
@@ -88,3 +89,5 @@ class ParseResult:
     document_confidence: float = 1.0
     document_confidence_label: str = "Alta"
     pages: list[PageExtraction] = field(default_factory=list)
+    profile_name: str = "generic"
+    used_generic_fallback: bool = False
