@@ -259,3 +259,18 @@ Implement in small reviewable commits on `phase-2/document-engine-from-phase-1`:
 9. XLSX regression, security review, documentation, and final Phase 2 report.
 
 No production deployment or merge to `main` is part of this phase.
+
+## 13. Verified pre-implementation gate
+
+The recursive Phase 1 repository tree was inspected before implementation. It contains the application, parser modules, and Python tests, but no PDF fixtures or representative statement corpus were found (no `.pdf` files or fixture/corpus directories were present). Therefore, the parser regression and completeness acceptance criteria cannot yet be demonstrated against real supported layouts.
+
+Before enabling automatic extraction for any bank/layout, add a sanitized, non-production test corpus with:
+- at least one representative PDF per supported profile/layout;
+- at least one mixed digital/scanned PDF;
+- expected transaction ground truth (date, description, signed amount, source page, and order);
+- expected opening/closing/daily checkpoints where present;
+- documented known limitations and intentionally problematic examples.
+
+Do not commit live customer statements or sensitive banking/PII data. If safe representative fixtures cannot be committed, provide a private test corpus and a reproducible local test procedure. Until this gate is satisfied, development may proceed on storage, validation, and page inspection using synthetic fixtures, but a parser profile must not be declared complete or production-safe based only on synthetic tests.
+
+The Phase 1 branch also contains committed Python `__pycache__` artifacts. Cleanup and ignore rules should be handled as a separate, low-risk repository hygiene change after confirming the exact paths and avoiding unrelated deletions; do not mix this cleanup into document-engine behavior changes.
