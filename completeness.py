@@ -102,6 +102,7 @@ def evaluate_completeness(
         and len(tx_with_balance) == len(tx_rows)
         and balance_pairs_checked == len(tx_rows) - 1
         and balance_pairs_closed == balance_pairs_checked
+        and statement_span_complete
     )
     checkpoint_dates = {
         getattr(checkpoint, "date", None)
@@ -114,16 +115,17 @@ def evaluate_completeness(
     ]
     coverage_start = period_start or (min(transaction_dates) if transaction_dates else None)
     coverage_end = period_end or (max(transaction_dates) if transaction_dates else None)
-    checkpoint_span_complete = (
-        bool(checkpoint_dates)
-        and (coverage_start is None or min(checkpoint_dates) <= coverage_start)
-        and (coverage_end is None or max(checkpoint_dates) >= coverage_end)
+    evidence_dates = set(checkpoint_dates) | set(transaction_dates)
+    statement_span_complete = (
+        bool(evidence_dates)
+        and (coverage_start is None or min(evidence_dates) <= coverage_start)
+        and (coverage_end is None or max(evidence_dates) >= coverage_end)
     )
     daily_checkpoint_coverage_complete = (
         len(checkpoint_dates) >= 2
         and daily_checked == len(checkpoint_dates) - 1
         and daily_closed == daily_checked
-        and checkpoint_span_complete
+        and statement_span_complete
     )
     balance_coverage_complete = (
         transaction_chain_complete or daily_checkpoint_coverage_complete
