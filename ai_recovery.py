@@ -583,13 +583,17 @@ class AIRecoveryService:
         return {"request_id": request_id, "status": "accepted_for_review", "extraction_run_id": run_id}
 
     def reject(self, request_id: str, actor: str, reason: str) -> dict:
+        self.conn.commit()
+        self.conn.execute("BEGIN IMMEDIATE")
         row = self.conn.execute(
             "SELECT * FROM ei_ai_recovery_requests WHERE id=? AND actor=?", (request_id, actor)
         ).fetchone()
         if not row:
+            self.conn.rollback()
             raise AIRecoveryError("request_not_found", "Solicitação não encontrada.", 404)
         document = _owned_document(self.conn, row["document_id"], actor)
         if row["status"] not in {"proposed", "accepted_for_review"}:
+            self.conn.rollback()
             raise AIRecoveryError("request_not_rejectable", "Esta solicitação não pode ser rejeitada neste estado.", 409)
         with self.conn:
             self.conn.execute("UPDATE ei_ai_recovery_requests SET status='rejected',updated_at=? WHERE id=?", (_stamp(), request_id))
