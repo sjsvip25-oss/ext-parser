@@ -80,3 +80,36 @@ def test_failed_balance_chain_is_incomplete():
         validation=validation(pairs=3, pairs_closed=2),
     )
     assert report.status == "incomplete"
+
+
+def test_daily_checkpoint_checks_must_span_the_declared_statement_period():
+    from datetime import date
+
+    checkpoints = [
+        SimpleNamespace(date=date(2026, 12, 1)),
+        SimpleNamespace(date=date(2026, 12, 31)),
+    ]
+    report = evaluate_completeness(
+        expected_page_count=1,
+        pages=[page(1)],
+        transactions=[object()],
+        checkpoints=checkpoints,
+        validation=validation(daily=1, daily_closed=1),
+        period_start=date(2026, 12, 1),
+        period_end=date(2026, 12, 31),
+    )
+    assert report.status == "reconciled"
+
+    partial = evaluate_completeness(
+        expected_page_count=1,
+        pages=[page(1)],
+        transactions=[object()],
+        checkpoints=[
+            SimpleNamespace(date=date(2026, 12, 1)),
+            SimpleNamespace(date=date(2026, 12, 2)),
+        ],
+        validation=validation(daily=1, daily_closed=1),
+        period_start=date(2026, 12, 1),
+        period_end=date(2026, 12, 31),
+    )
+    assert partial.status == "review_required"
