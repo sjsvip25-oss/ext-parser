@@ -936,6 +936,14 @@ class AIRecoveryService:
 
     @staticmethod
     def _public_request(row):
+        result = json.loads(row["result_json"]) if row["result_json"] else None
+        proposal_preview = None
+        if result is not None:
+            proposal_preview = {
+                "transactions": result["transactions"][:100],
+                "checkpoints": result["checkpoints"][:100],
+                "truncated": len(result["transactions"]) > 100 or len(result["checkpoints"]) > 100,
+            }
         return {
             "request_id": row["id"], "document_id": row["document_id"],
             "provider": row["provider"], "model": row["model"], "status": row["status"],
@@ -943,6 +951,7 @@ class AIRecoveryService:
             "pages": json.loads(row["selected_pages_json"]),
             "usage": json.loads(row["usage_json"]) if row["usage_json"] else None,
             "validation": json.loads(row["validation_json"]) if row["validation_json"] else None,
+            "proposal_preview": proposal_preview,
             "extraction_run_id": row["extraction_run_id"], "error_code": row["error_code"],
             "created_at": row["created_at"], "updated_at": row["updated_at"],
         }
