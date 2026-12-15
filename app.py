@@ -141,6 +141,7 @@ async def upload_statement_document(batch_id: str, file: UploadFile = File(...),
             filename=file.filename,
         )
         with db() as c:
+            c.execute('BEGIN IMMEDIATE')
             doc_id = BatchService(c).add_stored_document(
                 batch_id,
                 u,
@@ -156,6 +157,8 @@ async def upload_statement_document(batch_id: str, file: UploadFile = File(...),
         raise HTTPException(status, {'code': exc.code, 'message': str(exc)})
     except WorkflowError as exc:
         raise Invalid(str(exc))
+    except sqlite3.IntegrityError as exc:
+        raise Invalid('Este arquivo já foi adicionado ao lote ou o registro conflitou.') from exc
     finally:
         await file.close()
     return {
