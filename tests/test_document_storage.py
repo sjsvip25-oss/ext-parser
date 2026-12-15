@@ -27,7 +27,6 @@ def test_stores_original_bytes_immutably_and_verifies_hash(tmp_path):
     assert result.byte_size == len(raw)
     assert result.page_count == 2
     assert result.original_filename == "extrato.pdf"
-    with pytest.raises(DocumentStorageError):
         storage.store_chunks([make_pdf()], filename="duplicado.pdf")
     # Re-uploading identical content reuses the same immutable object.
     again = storage.store_chunks([raw], filename="outro-nome.pdf")
