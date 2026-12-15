@@ -16,6 +16,7 @@ from rule_text import validate_rule, dump_rules, parse_rules, evaluate, key, cla
 from storage import migrate as migrate_workflow_schema
 from orchestration import BatchService, WorkflowError
 from document_storage import DocumentStorage, DocumentStorageError
+from document_engine import DocumentEngine, DocumentEngineError
 
 BASE=REPO_BASE; STATIC_DIR=LEGACY_APP_DIR/'static'; DATA=Path(os.environ.get('ESCRITURA_DATA',BASE/'dados')); DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
 DB=DATA/'base.sqlite3'; USER=username(os.environ.get('ESCRITURA_USER','contador'))
@@ -173,6 +174,109 @@ async def upload_statement_document(batch_id: str, file: UploadFile = File(...),
         'page_count': stored.page_count,
         'status': 'uploaded',
     }
+
+
+@app.post('/api/documents/{document_id}/extraction-runs')
+def create_document_extraction_run(document_id: str, u=Depends(auth)):
+    try:
+        with db() as c:
+            result = DocumentEngine(c, PDF_STORAGE).extract(document_id, u)
+    except DocumentEngineError:
+        raise HTTPException(404, 'Documento não encontrado.')
+    return result
+
+
+@app.get('/api/documents/{document_id}')
+def get_statement_document(document_id: str, u=Depends(auth)):
+    with db() as c:
+        row = c.execute(
+            """SELECT d.id,d.batch_id,d.company_id,d.bank_id,d.original_filename,
+                      d.content_sha256,d.media_type,d.byte_size,d.page_count,
+                      d.institution,d.statement_start,d.statement_end,d.status,d.created_at
+               FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not row:
+            raise HTTPException(404, 'Documento não encontrado.')
+        return dict(row)
+
+
+@app.get('/api/documents/{document_id}/pages')
+def list_statement_document_pages(document_id: str, u=Depends(auth)):
+    with db() as c:
+        owned = c.execute(
+            """SELECT 1 FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not owned:
+            raise HTTPException(404, 'Documento não encontrado.')
+        return [
+            dict(row) for row in c.execute(
+                """SELECT page_number,source_mode,processing_status,
+                          warning_json,candidate_count
+                   FROM ei_document_pages WHERE document_id=? ORDER BY page_number""",
+                (document_id,),
+            )
+        ]
+
+
+@app.get('/api/documents/{document_id}/transactions')
+def list_statement_document_transactions(
+    document_id: str, page: int = 1, page_size: int = 100, u=Depends(auth)
+):
+    if page < 1 or page_size < 1 or page_size > 200:
+        raise Invalid('Paginação inválida.')
+    with db() as c:
+        owned = c.execute(
+            """SELECT 1 FROM ei_statement_documents d
+               JOIN ei_processing_batches b ON b.id=d.batch_id
+               JOIN companies e ON e.id=d.company_id
+               JOIN banks k ON k.id=d.bank_id
+               WHERE d.id=? AND d.created_by=? AND b.created_by=?
+                 AND e.owner=? AND e.active=1 AND k.active=1 AND k.company=d.company_id""",
+            (document_id, u, u, u),
+        ).fetchone()
+        if not owned:
+            raise HTTPException(404, 'Documento não encontrado.')
+        latest = c.execute(
+            """SELECT id FROM ei_extraction_runs WHERE document_id=?
+               ORDER BY started_at DESC LIMIT 1""",
+            (document_id,),
+        ).fetchone()
+        if not latest:
+            return {'items': [], 'page': page, 'page_size': page_size, 'total': 0}
+        total = c.execute(
+            "SELECT COUNT(*) FROM ei_extracted_transactions WHERE extraction_run_id=?",
+            (latest['id'],),
+        ).fetchone()[0]
+        items = [
+            dict(row) for row in c.execute(
+                """SELECT id,source_order,transaction_date,original_description,
+                          normalized_description,amount_decimal,currency,direction,
+                          running_balance_decimal,counterparty,reference,source_page,
+                          extraction_origin,uncertainty_json,is_candidate
+                   FROM ei_extracted_transactions
+                   WHERE extraction_run_id=? ORDER BY source_order LIMIT ? OFFSET ?""",
+                (latest['id'], page_size, (page - 1) * page_size),
+            )
+        ]
+        return {
+            'extraction_run_id': latest['id'],
+            'items': items,
+            'page': page,
+            'page_size': page_size,
+            'total': total,
+        }
 
 @app.get('/api/companies/{i}/banks')
 def banks(i,u=Depends(auth)):
