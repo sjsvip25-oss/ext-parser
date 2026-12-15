@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import fitz
 
 from document_storage import DocumentStorage
-from document_engine import DocumentEngine
+from document_engine import DocumentEngine, DocumentEngineError
 from extrato_engine.models import (
     Checkpoint, Metadata, PageExtraction, ParseResult, Transaction, Validation,
 )
@@ -173,3 +173,23 @@ def test_document_engine_failure_marks_every_page_incomplete(tmp_path):
         "SELECT severity FROM ei_extraction_issues WHERE extraction_run_id=?",
         (result["extraction_run_id"],),
     ).fetchone()[0] == "blocking"
+
+
+def test_document_engine_rejects_a_second_run_while_processing(tmp_path):
+    conn, storage, _batch_id, document_id, _original, _stored = setup_document(tmp_path)
+    conn.execute(
+        "UPDATE ei_statement_documents SET status='processing' WHERE id=?",
+        (document_id,),
+    )
+    conn.commit()
+    engine = DocumentEngine(conn, storage, parser=QueueParser([]))
+    try:
+        engine.extract(document_id, "contabil")
+    except DocumentEngineError as exc:
+        assert exc.status_code == 409
+    else:
+        raise AssertionError("A concurrent extraction run should be rejected.")
+    assert conn.execute(
+        "SELECT COUNT(*) FROM ei_extraction_runs WHERE document_id=?",
+        (document_id,),
+    ).fetchone()[0] == 0
