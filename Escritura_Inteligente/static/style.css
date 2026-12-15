@@ -68,3 +68,28 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:15px}.s
 :root[data-theme="pink"] .drop input{background:transparent}
 
 @media(max-width:760px){.theme-picker{order:3}.theme-picker select{min-width:100px}.account-bar{width:100%;justify-content:flex-start}}
+
+
+/* Phase 3 — focused PDF recovery workspace */
+.ai-main{display:block;max-width:1500px;margin:0 auto;padding:28px 34px;min-height:calc(100vh - 145px)}
+.ai-main .content{max-width:none;width:100%}
+.ai-main h1{margin:4px 0 8px}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:16px 0}
+.ai-grid>div{min-width:0}
+.ai-grid input,.ai-grid select{width:100%}
+.ai-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ai-row h2{margin:0}
+.ai-list{display:grid;gap:10px;margin-top:14px}
+.ai-document,.ai-page{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.ai-document strong,.ai-page strong{min-width:130px}
+.ai-document small,.ai-page small{color:var(--muted);flex:1 1 200px}
+.ai-page input,.ai-consent input{width:auto}
+.ai-status,.ai-subpanel{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--pale)}
+.ai-subpanel{background:var(--paper)}
+.ai-subpanel p{overflow-wrap:anywhere}
+.ai-consent{display:flex;align-items:flex-start;gap:10px;margin:16px 0;line-height:1.5}
+.ai-main table{width:100%;border-collapse:collapse;margin-top:12px}
+.ai-main th,.ai-main td{padding:9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ai-main td{overflow-wrap:anywhere}
+.ai-main .tag{padding:4px 8px;border-radius:20px;background:var(--pale);color:var(--accent);font-size:12px}
+@media(max-width:760px){.ai-main{padding:18px 14px}.ai-row{align-items:flex-start;flex-direction:column}.ai-document,.ai-page{align-items:flex-start;flex-direction:column}.ai-main table{display:block;overflow-x:auto}}
