@@ -234,8 +234,13 @@ class DocumentStorage:
         target = (self.root / key).resolve()
         if self.root not in target.parents:
             raise DocumentStorageError("storage_path_invalid", "Caminho de armazenamento inválido.")
-        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        fd, temp_name = tempfile.mkstemp(prefix="page-", suffix=".part", dir=target.parent)
+        try:
+            target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            fd, temp_name = tempfile.mkstemp(prefix="page-", suffix=".part", dir=target.parent)
+        except OSError as exc:
+            raise DocumentStorageError(
+                "storage_unavailable", "Não foi possível preparar o armazenamento do texto extraído."
+            ) from exc
         temp_path = Path(temp_name)
         try:
             with os.fdopen(fd, "wb") as handle:
