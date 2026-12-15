@@ -174,7 +174,7 @@ def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
     assert captured["openai_auth"] == "Bearer secret-openai"
     assert "secret-openai" not in captured["openai_url"]
 
-    gemini_envelope = json.dumps({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}).encode()
+    gemini_envelope = json.dumps({"responseId": "gemini_resp_test", "candidates": [{"content": {"parts": [{"text": "{}"}]}}]}).encode()
     def fake_gemini(request, timeout):
         captured["gemini_url"] = request.full_url
         captured["gemini_key"] = request.get_header("X-goog-api-key")
@@ -185,7 +185,7 @@ def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
             return fake_gemini(request, timeout)
     with patch("ai_recovery.urllib.request.build_opener", return_value=FakeGeminiOpener()):
         text, response_id, usage = service._call_provider("gemini", "gemini-3.8-flash", "secret-gemini", payload)
-    assert text == "{}" and response_id is None
+    assert text == "{}" and response_id == "gemini_resp_test"
     assert captured["gemini_key"] == "secret-gemini"
     assert "systemInstruction" in captured["gemini_body"]
     assert captured["gemini_body"]["generationConfig"]["responseJsonSchema"]
