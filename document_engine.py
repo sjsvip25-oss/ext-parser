@@ -88,7 +88,7 @@ class DocumentEngine:
             document = self._authorized_document(document_id, actor)
             previous = self.conn.execute(
                 """SELECT id FROM ei_extraction_runs
-                   WHERE document_id=? ORDER BY started_at DESC LIMIT 1""",
+                   WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1""",
                 (document_id,),
             ).fetchone()
             run_id = uid()
