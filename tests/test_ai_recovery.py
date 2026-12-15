@@ -235,3 +235,25 @@ def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeyp
     run = conn.execute("SELECT method,status FROM ei_extraction_runs WHERE id=?", (accepted["extraction_run_id"],)).fetchone()
     assert tuple(run) == ("ai_recovery", "review_required")
     assert conn.execute("SELECT status FROM ei_statement_documents WHERE id=?", (document_id,)).fetchone()[0] == "review_required"
+
+
+def test_ai_response_rejects_inconsistent_consecutive_running_balances():
+    service = object.__new__(AIRecoveryService)
+    data = {
+        "schema_version": "1",
+        "transactions": [
+            {"page": 1, "date": None, "description": "PIX", "amount": "10.00",
+             "currency": None, "balance": "110.00", "counterparty": None, "reference": None,
+             "evidence": "PIX 10,00 SALDO 110,00", "uncertain": True, "uncertainty_reason": None},
+            {"page": 1, "date": None, "description": "PAGAMENTO", "amount": "-5.00",
+             "currency": None, "balance": "104.00", "counterparty": None, "reference": None,
+             "evidence": "PAGAMENTO 5,00 SALDO 104,00", "uncertain": True, "uncertainty_reason": None},
+        ],
+        "checkpoints": []
+    }
+    with pytest.raises(AIRecoveryError) as error:
+        service._validate_response(json.dumps(data), [1], [{
+            "page": 1,
+            "statement_text": "PIX 10,00 SALDO 110,00\nPAGAMENTO 5,00 SALDO 104,00"
+        }])
+    assert error.value.code == "provider_balance_inconsistent"
