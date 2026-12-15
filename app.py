@@ -132,7 +132,6 @@ def get_processing_batch(batch_id,u=Depends(auth)):
 async def upload_statement_document(batch_id: str, file: UploadFile = File(...), u=Depends(auth)):
     # Content-Length is only an early rejection hint; the storage layer enforces
     # the real byte limit while reading the spooled upload in bounded chunks.
-    content_length = req_length = None
     # Starlette has already parsed multipart at this point. The actual file
     # stream is still bounded by DocumentStorage.max_bytes.
     try:
