@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from collections import defaultdict
 
-from .models import Metadata, Validation, ParseResult, Transaction, Checkpoint
+from .models import Metadata, Validation, ParseResult, Transaction, Checkpoint, PageExtraction
 from .normalize import parse_period, parse_date, normalize_text
 from .pdf_source import load_pdf
 from .profiles import detect_profile
@@ -141,6 +141,12 @@ class StatementParser:
             raise ValueError("PDF sem camada textual utilizável e OCR não produziu texto suficiente")
         profile=detect_profile(path,text)
         metadata=_extract_metadata(path,text,profile)
+        for page in pages:
+            if page.source_mode == "unreadable":
+                metadata.warnings.append(
+                    f"Página física {page.number} sem texto utilizável: "
+                    f"{page.ocr_error or 'conteúdo não extraído'}"
+                )
         if any(getattr(p, "ocr_used", False) for p in pages):
             metadata.warnings.append("PDF processado por OCR; revisão manual recomendada")
         from . import bb_compact
@@ -164,4 +170,16 @@ class StatementParser:
         score=max(0.0,1.0-(med*0.35+low*0.7)/total)
         label="Alta" if score>=0.85 else "Média" if score>=0.60 else "Baixa"
         if not txs: label="Baixa"; score=0.0
-        return ParseResult(str(path),txs,cps,metadata,validation,discarded,score,label)
+        page_results = [
+            PageExtraction(
+                page_number=page.number,
+                source_mode=page.source_mode,
+                processing_status="failed" if page.source_mode == "unreadable" else "processed",
+                warning=page.ocr_error,
+            )
+            for page in pages
+        ]
+        return ParseResult(
+            str(path), txs, cps, metadata, validation, discarded, score, label,
+            pages=page_results,
+        )
