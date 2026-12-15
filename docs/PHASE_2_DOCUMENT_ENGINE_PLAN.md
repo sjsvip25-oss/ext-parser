@@ -317,14 +317,16 @@ No AI provider calls, automatic layout creation, accounting classification, or D
 
 ## 15. Verified CI result
 
+Latest full verification:
 - Workflow: `Python tests`
-- Run: `49534490329` (run number 38)
+- Run: `49535346200` (run number 59)
 - Branch: `phase-2/document-engine-from-phase-1`
-- Tested commit: `101f3a09bd44fca8cb242bb17e8133fb9074f7de`
-- Root tests: **41 passed**
-- Legacy application tests: **12 passed**
+- Tested commit: `d12839745cd1dfd7241b6f25bc6793c2c7f186db`
+- Root Phase 1/2 tests: **45 passed**
+- Legacy application regression tests: **12 passed**
+- Total: **57 passed**
 - Overall conclusion: **success**
 
-The only test warnings were Starlette's deprecation notice about using `httpx` with `starlette.testclient`; this did not affect test results. Keep the warning visible for future dependency maintenance.
+The only warnings were Starlette's deprecation notice about using `httpx` with `starlette.testclient`; neither test suite failed. Keep this warning visible for dependency maintenance.
 
-The successful run verifies the current code snapshot at the tested commit. Any later commit must trigger and pass the workflow again before it is treated as verified. The branch has subsequent documentation/setup changes only if their commits are newer than the tested SHA; rerun CI against the current branch head before merge or deployment.
+The successful run includes the historical-run review APIs, parser fallback deduplication, conservative statement-period balance coverage, and concurrent-run protection. Any subsequent code commit must trigger and pass the workflow again before it is treated as verified.
