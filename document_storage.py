@@ -269,7 +269,7 @@ class DocumentStorage:
 
     def resolve_page_text(self, storage_key: str) -> Path:
         """Resolve a derived page-text key without permitting path traversal."""
-        pattern = r"derived_text/[a-f0-9]{32}/[a-f0-9]{32}/page-[0-9]{4,}-[a-f0-9]{64}\\.txt"
+        pattern = r"derived_text/[a-f0-9]{32}/[a-f0-9]{32}/page-[0-9]{4,}-[a-f0-9]{64}\.txt"
         if not re.fullmatch(pattern, str(storage_key or "")):
             raise DocumentStorageError("derived_key_invalid", "Referência de texto derivado inválida.")
         path = (self.root / storage_key).resolve()
