@@ -166,6 +166,9 @@ def evaluate_completeness(
         "balance_checks_checked": checked_balances,
         "balance_checks_passed": passed_balances,
         "balance_coverage_complete": balance_coverage_complete,
+        "statement_span_complete": statement_span_complete,
+        "transaction_chain_complete": transaction_chain_complete,
+        "daily_checkpoint_coverage_complete": daily_checkpoint_coverage_complete,
         "open_issues": len(open_issues),
     }
     return CompletenessReport(status, tuple(dict.fromkeys(reasons)), checks)
