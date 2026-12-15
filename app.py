@@ -493,6 +493,7 @@ def confirm_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
                 payload_sha256=body.get('payload_sha256'),
                 provider=body.get('provider'),
                 confirmed=body.get('confirmed'),
+                consent_version=body.get('consent_version'),
                 idempotency_key=body.get('idempotency_key'),
             )
     except AIRecoveryError as exc:
