@@ -467,7 +467,7 @@ def list_document_extraction_issues(
 
 
 def _ai_recovery_error(exc: AIRecoveryError):
-    raise HTTPException(exc.status_code, {"code": exc.code, "message": str(exc)})
+    raise HTTPException(exc.status_code, {"code": exc.code, "message": str(exc), "request_id": exc.request_id})
 
 
 @app.post('/api/v1/documents/{document_id}/ai-recovery/preview')
