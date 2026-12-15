@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -9,6 +10,9 @@ from completeness import evaluate_completeness
 from document_storage import DocumentStorage, DocumentStorageError
 from extrato_engine import StatementParser
 from orchestration import uid, now
+
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentEngineError(ValueError):
@@ -108,11 +112,13 @@ class DocumentEngine:
             )
             parsed = self.parser.parse(str(original_path))
         except Exception as exc:
+            logger.exception('PDF verification or parser execution failed (run_id=%s)', run_id)
             return self._finish_failure(document, run_id, actor, exc)
 
         try:
             return self._persist_parsed(document, run_id, actor, parsed)
         except Exception as exc:
+            logger.exception('Extraction persistence failed (run_id=%s)', run_id)
             self.conn.rollback()
             return self._finish_failure(document, run_id, actor, exc)
 
