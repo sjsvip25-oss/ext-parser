@@ -153,6 +153,8 @@ def clean(s,n=200):return str(s or '').strip()[:n]
 def home(req:Request):return FileResponse(STATIC_DIR/'index.html') if session_user(req) else RedirectResponse('/login',status_code=303)
 @app.get('/login')
 def login_page(req:Request):return RedirectResponse('/',status_code=303) if session_user(req) else FileResponse(STATIC_DIR/'login.html')
+@app.get('/ai-recovery')
+def ai_recovery_page(req:Request):return FileResponse(STATIC_DIR/'ai-recovery.html') if session_user(req) else RedirectResponse('/login',status_code=303)
 app.mount('/static',StaticFiles(directory=STATIC_DIR),name='static')
 @app.get('/api/companies')
 def companies(u=Depends(auth)):
