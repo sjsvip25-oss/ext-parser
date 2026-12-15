@@ -569,6 +569,20 @@ class AIRecoveryService:
                 )
 
     @staticmethod
+    def _date_supported_by_evidence(date_text: str, evidence: str) -> bool:
+        try:
+            parsed = date.fromisoformat(date_text)
+        except (ValueError, TypeError):
+            return False
+        variants = {
+            parsed.isoformat(),
+            parsed.strftime("%d/%m/%Y"),
+            parsed.strftime("%d-%m-%Y"),
+            parsed.strftime("%d.%m.%Y"),
+        }
+        return any(value in evidence for value in variants)
+
+    @staticmethod
     def _amount_supported_by_evidence(amount_text: str, evidence: str) -> bool:
         """Require the absolute monetary value to occur literally in the source excerpt."""
         try:
@@ -640,6 +654,8 @@ class AIRecoveryService:
                     date.fromisoformat(tx_date)
                 except (ValueError, TypeError):
                     raise AIRecoveryError("provider_date_invalid", "Data da movimentação inválida.")
+                if not self._date_supported_by_evidence(tx_date, evidence):
+                    raise AIRecoveryError("provider_date_evidence_mismatch", "A data informada não aparece na evidência literal.")
             balance = tx.get("balance")
             if balance is not None:
                 if not isinstance(balance, str):
@@ -721,6 +737,8 @@ class AIRecoveryService:
             if cp_date is not None:
                 try: date.fromisoformat(cp_date)
                 except (ValueError, TypeError): raise AIRecoveryError("provider_date_invalid", "Data de checkpoint inválida.")
+                if not self._date_supported_by_evidence(cp_date, evidence):
+                    raise AIRecoveryError("provider_date_evidence_mismatch", "A data do checkpoint não aparece na evidência literal.")
             clean_checkpoints.append({"page": cp["page"], "date": cp_date,
                                       "amount": amount, "type": kind, "evidence": evidence})
         return {"schema_version": SCHEMA_VERSION, "transactions": clean_txs, "checkpoints": clean_checkpoints}
@@ -816,7 +834,8 @@ class AIRecoveryService:
         rejected_codes = {
             "provider_invalid_json", "provider_schema_invalid", "provider_page_scope_invalid",
             "provider_evidence_invalid", "provider_amount_invalid", "provider_amount_evidence_mismatch",
-            "provider_date_invalid", "provider_currency_invalid", "provider_duplicate_candidate",
+            "provider_date_invalid", "provider_date_evidence_mismatch",
+            "provider_currency_invalid", "provider_duplicate_candidate",
             "provider_deterministic_collision", "provider_balance_inconsistent",
             "provider_response_too_large", "provider_empty_response",
         }
