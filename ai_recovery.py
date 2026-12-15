@@ -480,6 +480,24 @@ class AIRecoveryService:
             raise AIRecoveryError("proposal_not_available", "Não há uma proposta validada disponível para revisão.", 409)
         self.conn.commit()
         self.conn.execute("BEGIN IMMEDIATE")
+        current = self.conn.execute(
+            """SELECT r.*, d.company_id, d.bank_id, d.page_count
+               FROM ei_ai_recovery_requests r JOIN ei_statement_documents d ON d.id=r.document_id
+               WHERE r.id=? AND r.actor=?""",
+            (request_id, actor),
+        ).fetchone()
+        if not current:
+            self.conn.rollback()
+            raise AIRecoveryError("request_not_found", "Solicitação não encontrada.", 404)
+        document = _owned_document(self.conn, current["document_id"], actor)
+        if current["status"] == "accepted_for_review" and current["extraction_run_id"]:
+            self.conn.rollback()
+            return {"request_id": request_id, "status": current["status"],
+                    "extraction_run_id": current["extraction_run_id"]}
+        if current["status"] != "proposed" or not current["result_json"]:
+            self.conn.rollback()
+            raise AIRecoveryError("proposal_not_available", "Não há uma proposta validada disponível para revisão.", 409)
+        row = current
         preview_row = self.conn.execute(
             "SELECT source_run_id FROM ei_ai_recovery_previews WHERE id=?",
             (row["preview_id"],),
