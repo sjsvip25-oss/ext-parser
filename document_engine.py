@@ -168,7 +168,7 @@ class DocumentEngine:
             page_number = tx.page if isinstance(tx.page, int) and 1 <= tx.page <= document["page_count"] else None
             origin = "digital_text"
             if page_number is not None and page_number in page_by_number:
-                if page_by_number[page_number].source_mode == "ocr":
+                if page_by_number[page_number].source_mode in {"ocr", "mixed"}:
                     origin = "ocr"
             if page_number is None:
                 issues.append({
