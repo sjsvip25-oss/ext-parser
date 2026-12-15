@@ -288,7 +288,7 @@ def list_statement_document_pages(
         if not owned:
             raise HTTPException(404, 'Documento não encontrado.')
         latest = c.execute(
-            "SELECT id FROM ei_extraction_runs WHERE document_id=? ORDER BY started_at DESC LIMIT 1",
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
             (document_id,),
         ).fetchone()
         selected_run = extraction_run_id or (latest["id"] if latest else None)
@@ -341,7 +341,7 @@ def list_statement_document_transactions(
         if not owned:
             raise HTTPException(404, 'Documento não encontrado.')
         latest = c.execute(
-            """SELECT id FROM ei_extraction_runs WHERE document_id=?
+            """SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery'
                ORDER BY started_at DESC LIMIT 1""",
             (document_id,),
         ).fetchone()
