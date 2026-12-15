@@ -318,8 +318,6 @@ class AIRecoveryService:
         preview_manifest = json.loads(preview["manifest_json"])
         if consent_version != preview_manifest.get("consent_version"):
             raise AIRecoveryError("consent_version_mismatch", "A versão da confirmação não corresponde à prévia. Gere uma nova prévia.", 409)
-        if datetime.fromisoformat(preview["expires_at"]) <= _now():
-            raise AIRecoveryError("preview_expired", "A prévia expirou. Gere uma nova prévia.", 409)
         existing = self.conn.execute(
             "SELECT * FROM ei_ai_recovery_requests WHERE actor=? AND idempotency_key=?",
             (actor, idempotency_key),
@@ -328,6 +326,12 @@ class AIRecoveryService:
             if existing["preview_id"] != preview_id or existing["payload_sha256"] != payload_sha256:
                 raise AIRecoveryError("idempotency_conflict", "A chave de idempotência já foi utilizada em outro envio.", 409)
             return self._public_request(existing)
+        if self.conn.execute(
+            "SELECT 1 FROM ei_ai_recovery_requests WHERE preview_id=?", (preview_id,)
+        ).fetchone():
+            raise AIRecoveryError("preview_already_submitted", "Esta prévia já foi enviada. Gere uma nova prévia para outra tentativa.", 409)
+        if datetime.fromisoformat(preview["expires_at"]) <= _now():
+            raise AIRecoveryError("preview_expired", "A prévia expirou. Gere uma nova prévia.", 409)
 
         pages = json.loads(preview["selected_pages_json"])
         _doc, payload, manifest, rebuilt_hash = self._payload(
