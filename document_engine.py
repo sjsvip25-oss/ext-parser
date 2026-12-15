@@ -280,7 +280,7 @@ class DocumentEngine:
             issues.append({
                 "page_number": page_number,
                 "category": "unparsed_candidate_block",
-                "severity": "warning",
+                "severity": "error" if discarded.get("severity") == "error" else "warning",
                 "evidence": " | ".join(
                     str(discarded.get(key, "")) for key in ("reason", "raw") if discarded.get(key)
                 ),

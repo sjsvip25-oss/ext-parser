@@ -1,3 +1,5 @@
+> **Fase 3.1 — revisão de integridade:** suporte ao layout digital Sisprime, proteção da exportação e melhorias de privacidade. Veja [notas de versão e testes](docs/RELEASE_3_1.md).
+
 # Escritura — escrituração contábil inteligente (v1.4)
 
 Aplicação web local funcional, em português, para aprender regras a partir de extratos classificados e sugerir lançamentos em outros arquivos `.xlsx`. Não substitui o Excel. O projeto é uma primeira versão operacional para avaliação em ambiente controlado, não um serviço SaaS homologado.

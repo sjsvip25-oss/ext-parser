@@ -125,6 +125,11 @@ def _redact(text: str) -> tuple[str, list[str]]:
     patterns = [
         (r"(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)", "[CPF REDIGIDO]", "cpf"),
         (r"(?<!\d)\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)", "[CNPJ REDIGIDO]", "cnpj"),
+        (r"(?i)(\bCPF[ \t]*[:#-]?[ \t]*)\d{11}(?!\d)", r"\1[CPF REDIGIDO]", "cpf"),
+        (r"(?i)(\bCNPJ[ \t]*[:#-]?[ \t]*)\d{14}(?!\d)", r"\1[CNPJ REDIGIDO]", "cnpj"),
+        (r"(?im)^([ \t]*(?:nome|titular|associado|cliente|raz[aã]o social)[ \t]*:[ \t]*)[^\r\n]+", r"\1[NOME REDIGIDO]", "titular"),
+        (r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", "[EMAIL REDIGIDO]", "email"),
+        (r"(?im)^([ \t]*(?:chave[ \t]+pix|telefone|celular)[ \t]*:[ \t]*)[^\r\n]+", r"\1[CONTATO REDIGIDO]", "contato"),
         (r"(?i)(\b(?:ag[eê]ncia|ag|conta corrente|conta)\s*[:#-]?\s*)\d[\d.\-/]{2,}", r"\1[IDENTIFICADOR REDIGIDO]", "identificador_bancario"),
     ]
     for pattern, replacement, label in patterns:

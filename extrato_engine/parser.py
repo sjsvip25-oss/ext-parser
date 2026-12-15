@@ -16,7 +16,7 @@ PROFILE_BANK_NAMES = {
     "sicoob":"Sicoob", "santander":"Santander", "bradesco":"Bradesco",
     "mercado_pago":"Mercado Pago", "c6":"C6 Bank", "cresol":"Cresol",
     "itau":"Itaú", "nubank":"Nubank", "cora":"Cora", "unicred":"Unicred",
-    "bb":"Banco do Brasil", "caixa":"Caixa", "generic":"Não identificado",
+    "sisprime":"Sisprime", "bb":"Banco do Brasil", "caixa":"Caixa", "generic":"Não identificado",
 }
 
 
@@ -72,6 +72,8 @@ def _extract_metadata(path: str, text: str, profile: str) -> Metadata:
         r"EXTRATO DE CONTA CORRENTE\s+Conta:[^\n]+-\s*([^\n]+)",
         r"Extrato da conta\s+Emitido.*?\nPeriodo:[^\n]+\n([^\n]+)",
     ]
+    if profile == "sisprime":
+        holder_patterns.insert(0, r"(?m)^Nome:[ \t]*([^\n]+)")
     for pat in holder_patterns:
         mm=re.search(pat,text,re.I|re.S)
         if mm:
@@ -109,9 +111,9 @@ def _order(transactions: list[Transaction]) -> str:
     return "mista"
 
 
-def _validate(transactions: list[Transaction], checkpoints: list[Checkpoint]) -> Validation:
+def _validate(transactions: list[Transaction], checkpoints: list[Checkpoint], *, chronological=False) -> Validation:
     v=Validation()
-    v.order=_order(transactions)
+    v.order="crescente" if chronological else _order(transactions)
     for t in transactions:
         if t.value is not None:
             if t.value>0: v.total_credits += t.value
@@ -204,6 +206,9 @@ class StatementParser:
         from . import bb_compact
         if profile == "bb" and bb_compact.matches(pages):
             txs,cps,discarded=bb_compact.parse(path,pages,metadata)
+        elif profile == "sisprime":
+            from .sisprime import parse
+            txs,cps,discarded=parse(pages,metadata)
         elif profile in STRATEGIES:
             txs,cps,discarded=STRATEGIES[profile](pages,metadata)
         else:
@@ -212,7 +217,9 @@ class StatementParser:
         for t in txs:
             t.description=(t.description or "").upper()
         used_generic_fallback = False
-        if not txs and profile != "generic":
+        if not txs and profile == "sisprime":
+            metadata.warnings.append("Sisprime: nenhuma movimentação comprovada; revisão necessária.")
+        elif not txs and profile != "generic":
             # A known profile that yields no movements gets one explicit
             # generic fallback attempt. The generic profile itself must not
             # parse the same pages twice or duplicate checkpoints/issues.
@@ -224,11 +231,15 @@ class StatementParser:
             metadata.warnings.append(f"Perfil {profile} não produziu transações; fallback genérico utilizado")
         elif not txs:
             metadata.warnings.append("O parser genérico não identificou movimentações neste documento.")
-        validation=_validate(txs,cps)
+        # Sisprime checks opening and closing in its own strategy. They are
+        # not end-of-day checkpoints (opening may share the first tx date).
+        validation=_validate(txs, [] if profile == "sisprime" else cps, chronological=profile == "sisprime")
         low=validation.low_confidence_count; med=validation.medium_confidence_count
         total=max(1,len(txs))
         score=max(0.0,1.0-(med*0.35+low*0.7)/total)
         label="Alta" if score>=0.85 else "Média" if score>=0.60 else "Baixa"
+        if profile == "sisprime" and (discarded or metadata.warnings):
+            score=min(score,0.59); label="Baixa"
         if not txs: label="Baixa"; score=0.0
         page_results = [
             PageExtraction(

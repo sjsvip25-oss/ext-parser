@@ -95,12 +95,12 @@ def test_ai_response_rejects_duplicate_transactions():
     tx = {
         "page": 1, "date": None, "description": "TARIFA",
         "amount": "-10.00", "currency": "BRL", "balance": None,
-        "counterparty": None, "reference": None, "evidence": "TARIFA 10,00",
+        "counterparty": None, "reference": None, "evidence": "TARIFA R$ 10,00",
         "uncertain": True, "uncertainty_reason": None
     }
     data = {"schema_version": "1", "transactions": [tx, dict(tx)], "checkpoints": []}
     with pytest.raises(AIRecoveryError) as error:
-        service._validate_response(json.dumps(data), [1], [{"page": 1, "statement_text": "TARIFA 10,00"}])
+        service._validate_response(json.dumps(data), [1], [{"page": 1, "statement_text": "TARIFA R$ 10,00"}])
     assert error.value.code == "provider_duplicate_candidate"
 
 
@@ -309,3 +309,26 @@ def test_confirmation_rejects_stale_consent_version(tmp_path):
                         "obsolete-consent-version", "idem-consent-0001")
     assert error.value.code == "consent_version_mismatch"
     assert conn.execute("SELECT COUNT(*) FROM ei_ai_recovery_requests").fetchone()[0] == 0
+
+
+def test_redaction_extended_keeps_monetary_values():
+    from ai_recovery import _redact
+    source = ('Nome: PESSOA FICTICIA\nCPF: 12345678901\nCNPJ: 12345678901234\n'
+              'email teste@example.com\nChave Pix: chave-ficticia\nTelefone: 999999999\n'
+              'Conta: 123456\nPIX RECEBIDO R$ 1.234,56')
+    safe, labels = _redact(source)
+    assert set(labels) == {'titular','cpf','cnpj','email','contato','identificador_bancario'}
+    for secret in ('PESSOA FICTICIA','12345678901','12345678901234','teste@example.com','chave-ficticia','999999999','123456'):
+        assert secret not in safe
+    assert 'PIX RECEBIDO R$ 1.234,56' in safe
+
+
+def test_ai_response_rejects_unsupported_currency_independently():
+    service = object.__new__(AIRecoveryService)
+    tx = {'page':1,'date':None,'description':'TARIFA','amount':'-10.00','currency':'BRL',
+          'balance':None,'counterparty':None,'reference':None,'evidence':'TARIFA 10,00',
+          'uncertain':True,'uncertainty_reason':None}
+    with pytest.raises(AIRecoveryError) as err:
+        service._validate_response(json.dumps({'schema_version':'1','transactions':[tx],'checkpoints':[]}),
+                                   [1],[{'page':1,'statement_text':'TARIFA 10,00'}])
+    assert err.value.code=='provider_currency_invalid'
