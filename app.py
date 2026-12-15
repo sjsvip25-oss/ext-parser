@@ -26,6 +26,66 @@ PDF_STORAGE=DocumentStorage(
     max_pages=int(os.environ.get('ESCRITURA_PDF_MAX_PAGES', 500)),
 )
 SECURE_COOKIE=os.environ.get('ESCRITURA_SECURE_COOKIE')=='1'
+
+
+class RequestBodyTooLarge(Exception):
+    pass
+
+
+class UploadBodyLimitMiddleware:
+    """Reject oversized multipart request bodies before Starlette spools uploads."""
+
+    def __init__(self, app, max_bytes: int, overhead: int = 1024 * 1024):
+        self.app = app
+        self.limit = int(max_bytes) + int(overhead)
+
+    async def __call__(self, scope, receive, send):
+        if (
+            scope.get("type") != "http"
+            or scope.get("method") != "POST"
+            or not re.fullmatch(r"/api/batches/[^/]+/documents", scope.get("path", ""))
+        ):
+            return await self.app(scope, receive, send)
+
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        raw_length = headers.get(b"content-length")
+        if raw_length:
+            try:
+                if int(raw_length) > self.limit:
+                    return await self._reject(send)
+            except ValueError:
+                pass
+
+        received = 0
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message.get("type") == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.limit:
+                    raise RequestBodyTooLarge()
+            return message
+
+        try:
+            await self.app(scope, limited_receive, send)
+        except RequestBodyTooLarge:
+            await self._reject(send)
+
+    async def _reject(self, send):
+        body = b'{"detail":{"code":"request_too_large","message":"O envio excede o limite permitido."}}'
+        await send({
+            "type": "http.response.start",
+            "status": 413,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode("ascii")),
+                (b"cache-control", b"no-store"),
+            ],
+        })
+        await send({"type": "http.response.body", "body": body})
+
+
 def initial_password():
     if os.environ.get('ESCRITURA_PASSWORD'):return os.environ['ESCRITURA_PASSWORD']
     p=DATA/'senha-local.txt'
@@ -34,6 +94,7 @@ def initial_password():
     print('Primeiro acesso:',USER,'/ senha em',p,flush=True)
     return p.read_text().strip()
 app=FastAPI(title='Escritura',docs_url=None,redoc_url=None,openapi_url=None)
+app.add_middleware(UploadBodyLimitMiddleware, max_bytes=PDF_STORAGE.max_bytes)
 def csrf(req):
     if req.method not in ('GET','HEAD') and req.headers.get('x-escritura')!='1':raise HTTPException(403,'Requisição não autorizada.')
 def session_user(req):
