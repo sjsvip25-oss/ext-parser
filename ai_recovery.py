@@ -591,6 +591,8 @@ class AIRecoveryService:
         checkpoints = data.get("checkpoints", [])
         if not isinstance(txs, list) or not isinstance(checkpoints, list) or len(txs) > 2000 or len(checkpoints) > 500:
             raise AIRecoveryError("provider_schema_invalid", "A resposta contém listas inválidas ou acima do limite.")
+        if not txs and not checkpoints:
+            raise AIRecoveryError("provider_empty_response", "A IA não identificou movimentações nem saldos com evidência.")
         source_text = {p["page"]: p["statement_text"] for p in payload_pages}
         clean_txs, seen = [], set()
         for tx in txs:
@@ -652,11 +654,24 @@ class AIRecoveryService:
             if signature in seen:
                 raise AIRecoveryError("provider_duplicate_candidate", "A resposta contém movimentações duplicadas.")
             seen.add(signature)
+            counterparty = self._optional_text(tx.get("counterparty"), 200)
+            reference = self._optional_text(tx.get("reference"), 200)
+            if counterparty and counterparty.casefold() not in evidence.casefold():
+                raise AIRecoveryError("provider_evidence_invalid", "A contraparte não está contida na evidência literal.")
+            if reference and reference.casefold() not in evidence.casefold():
+                raise AIRecoveryError("provider_evidence_invalid", "A referência não está contida na evidência literal.")
+            if currency:
+                page_text = source_text[tx["page"]].casefold()
+                currency_markers = {"BRL": ("brl", "r$", "reais"), "USD": ("usd", "us$", "dólar", "dolar"),
+                                    "EUR": ("eur", "€", "euro")}
+                markers = currency_markers.get(currency, (currency.casefold(),))
+                if not any(marker in page_text for marker in markers):
+                    raise AIRecoveryError("provider_currency_invalid", "A moeda informada não está evidenciada na página.")
             clean_txs.append({
                 "page": tx["page"], "date": tx_date, "description": description.strip(),
                 "amount": amount, "currency": currency, "balance": balance,
-                "counterparty": self._optional_text(tx.get("counterparty"), 200),
-                "reference": self._optional_text(tx.get("reference"), 200),
+                "counterparty": counterparty,
+                "reference": reference,
                 "evidence": evidence, "uncertain": bool(tx.get("uncertain", True)),
                 "uncertainty_reason": self._optional_text(tx.get("uncertainty_reason"), 500),
             })
