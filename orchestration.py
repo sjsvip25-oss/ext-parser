@@ -41,6 +41,85 @@ class BatchService:
         self._audit(actor,batch['company_id'],batch_id,doc_id,'document_registered',{'filename':Path(filename).name,'sha256':digest,'bytes':len(content)})
         return doc_id
 
+
+    def add_stored_document(
+        self,
+        batch_id: str,
+        actor: str,
+        filename: str,
+        *,
+        content_sha256: str,
+        storage_key: str,
+        media_type: str,
+        byte_size: int,
+        page_count: int,
+    ) -> str:
+        """Register an already validated immutable PDF and pre-create page rows."""
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{64}", str(content_sha256 or "")):
+            raise WorkflowError("Hash do documento inválido.")
+        if not re.fullmatch(r"sha256/[0-9a-f]{2}/[0-9a-f]{64}\\.pdf", str(storage_key or "")):
+            raise WorkflowError("Referência de armazenamento inválida.")
+        if not isinstance(byte_size, int) or byte_size < 1:
+            raise WorkflowError("Tamanho do documento inválido.")
+        if not isinstance(page_count, int) or page_count < 1:
+            raise WorkflowError("Quantidade de páginas inválida.")
+        if media_type != "application/pdf":
+            raise WorkflowError("Tipo de documento não permitido.")
+
+        batch = self.conn.execute(
+            """SELECT b.*, c.owner AS company_owner, c.active AS company_active,
+                      k.company AS bank_company, k.active AS bank_active
+               FROM ei_processing_batches b
+               JOIN companies c ON c.id=b.company_id
+               JOIN banks k ON k.id=b.bank_id
+               WHERE b.id=?""",
+            (batch_id,),
+        ).fetchone()
+        if not batch:
+            raise WorkflowError("Lote não encontrado.")
+        if batch["created_by"] != actor or batch["company_owner"] != actor:
+            raise WorkflowError("Lote não pertence ao usuário autenticado.")
+        if not batch["company_active"] or not batch["bank_active"] or batch["bank_company"] != batch["company_id"]:
+            raise WorkflowError("Empresa ou conta bancária inativa ou inválida.")
+        if batch["status"] not in ("created", "receiving"):
+            raise WorkflowError("O lote não aceita novos documentos.")
+        if self.conn.execute(
+            "SELECT 1 FROM ei_statement_documents WHERE batch_id=? AND content_sha256=?",
+            (batch_id, content_sha256),
+        ).fetchone():
+            raise WorkflowError("Este arquivo já foi adicionado ao lote.")
+
+        doc_id, stamp = uid(), now()
+        self.conn.execute(
+            """INSERT INTO ei_statement_documents
+               (id,batch_id,company_id,bank_id,original_filename,content_sha256,
+                storage_key,media_type,byte_size,page_count,status,created_by,created_at)
+               VALUES(?,?,?,?,?,?,?,?,?,?,'uploaded',?,?)""",
+            (doc_id, batch_id, batch["company_id"], batch["bank_id"], filename,
+             content_sha256, storage_key, media_type, byte_size, page_count, actor, stamp),
+        )
+        for page_number in range(1, page_count + 1):
+            self.conn.execute(
+                """INSERT INTO ei_document_pages
+                   (id,document_id,page_number,source_mode,processing_status)
+                   VALUES(?,?,?,'pending','pending')""",
+                (uid(), doc_id, page_number),
+            )
+        self.conn.execute(
+            """UPDATE ei_processing_batches
+               SET status='receiving',document_count=document_count+1,updated_at=?
+               WHERE id=?""",
+            (stamp, batch_id),
+        )
+        self._audit(
+            actor, batch["company_id"], batch_id, doc_id, "document_registered",
+            {"filename": filename, "sha256": content_sha256, "bytes": byte_size,
+             "pages": page_count, "storage_key": storage_key},
+        )
+        return doc_id
+
     def transition(self, batch_id: str, actor: str, target: str) -> None:
         row = self.conn.execute('SELECT * FROM ei_processing_batches WHERE id=?',(batch_id,)).fetchone()
         if not row: raise WorkflowError('Lote não encontrado.')
