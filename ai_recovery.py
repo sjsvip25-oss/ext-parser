@@ -377,6 +377,10 @@ class AIRecoveryService:
                     "UPDATE ei_ai_recovery_requests SET status='response_received',provider_response_id=?,usage_json=?,updated_at=? WHERE id=?",
                     (response_id, json.dumps(usage, sort_keys=True) if usage else None, _stamp(), request_id),
                 )
+                self._audit(document, actor, "ai_recovery_response_received", {
+                    "request_id": request_id, "provider": provider, "provider_response_id": response_id,
+                    "usage": usage if isinstance(usage, dict) else None,
+                })
                 self.conn.execute("UPDATE ei_ai_recovery_requests SET status='validating',updated_at=? WHERE id=?", (_stamp(), request_id))
             result = self._validate_response(response_text, pages, payload["pages"])
             self._reject_deterministic_collisions(
@@ -776,7 +780,8 @@ class AIRecoveryService:
                 "UPDATE ei_ai_recovery_requests SET status=?,error_code=?,updated_at=? WHERE id=?",
                 (status, str(code)[:80], _stamp(), request_id),
             )
-            self._audit(document, actor, "ai_recovery_failed", {"request_id": request_id, "error_code": str(code)[:80]})
+            event = "ai_recovery_validation_failed" if status == "rejected" else "ai_recovery_failed"
+            self._audit(document, actor, event, {"request_id": request_id, "error_code": str(code)[:80]})
 
     def _audit(self, document, actor, event, detail):
         self.conn.execute(
