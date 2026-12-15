@@ -47,7 +47,6 @@ Use somente identificadores de modelos habilitados para sua conta e compatíveis
 - Até 2 MiB de resposta (`ESCRITURA_AI_MAX_RESPONSE_BYTES`).
 - Timeout padrão de 90 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
 - Até 16.384 tokens de saída por chamada, como teto do provedor.
-- Timeout padrão de 90 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
 - Prévia expira em 10 minutos (`ESCRITURA_AI_PREVIEW_TTL_SECONDS`).
 
 Aumentar limites pode elevar custos e exposição de dados. Faça isso somente após avaliação.
