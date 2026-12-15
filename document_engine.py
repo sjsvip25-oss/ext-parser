@@ -107,10 +107,18 @@ class DocumentEngine:
 
         page_by_number = {
             page.page_number: page for page in parsed.pages
-            if isinstance(page.page_number, int)
+            if isinstance(page.page_number, int) and 1 <= page.page_number <= document["page_count"]
         }
         page_text_refs: dict[int, tuple[str | None, str | None]] = {}
         issues: list[dict[str, Any]] = []
+        for page in parsed.pages:
+            if not isinstance(page.page_number, int) or not 1 <= page.page_number <= document["page_count"]:
+                issues.append({
+                    "page_number": None,
+                    "category": "invalid_page_reference",
+                    "severity": "blocking",
+                    "evidence": str(page.page_number),
+                })
 
         for page in parsed.pages:
             if page.text:
@@ -136,7 +144,6 @@ class DocumentEngine:
                     "evidence": page.warning or "Página sem extração utilizável.",
                 })
 
-        tx_page_counts: dict[int, int] = {}
         persisted_transactions = 0
         for source_order, tx in enumerate(parsed.transactions):
             page_number = tx.page if isinstance(tx.page, int) and 1 <= tx.page <= document["page_count"] else None
@@ -160,8 +167,6 @@ class DocumentEngine:
                     "severity": "blocking",
                     "evidence": tx.raw_text or tx.description,
                 })
-                if page_number is not None:
-                    tx_page_counts[page_number] = tx_page_counts.get(page_number, 0) + 1
                 continue
 
             amount = Decimal(amount_text)
@@ -187,7 +192,7 @@ class DocumentEngine:
                 (
                     transaction_id, document_id, run_id, source_order, _iso(tx.date),
                     tx.description or "", None, amount_text, "BRL", direction,
-                    _decimal_text(tx.balance) if tx.balance is not None else None,
+                    self._safe_balance(tx.balance, page_number, issues),
                     tx.counterparty or None, tx.document or None, page_number,
                     tx.raw_text or tx.description or "", origin,
                     json.dumps(uncertainty, ensure_ascii=False, sort_keys=True),
@@ -195,8 +200,6 @@ class DocumentEngine:
                 ),
             )
             persisted_transactions += 1
-            if page_number is not None:
-                tx_page_counts[page_number] = tx_page_counts.get(page_number, 0) + 1
             if uncertainty["alerts"] or not tx.date or not (tx.description or "").strip():
                 issues.append({
                     "page_number": page_number,
@@ -272,13 +275,15 @@ class DocumentEngine:
             issue["status"] = "open"
             issue["created_at"] = now()
 
-        page_counts = dict(tx_page_counts)
+        page_counts: dict[int, int] = {}
         for issue in issues:
             number = issue["page_number"]
             if number is not None:
                 page_counts[number] = page_counts.get(number, 0) + 1
 
         for page in parsed.pages:
+            if not isinstance(page.page_number, int) or not 1 <= page.page_number <= document["page_count"]:
+                continue
             text_key, text_hash = page_text_refs.get(page.page_number, (None, None))
             page_warning = [page.warning] if page.warning else []
             self.conn.execute(
@@ -370,6 +375,20 @@ class DocumentEngine:
             "metrics": metrics,
             "reasons": list(report.reasons),
         }
+
+    def _safe_balance(self, value, page_number, issues):
+        if value is None:
+            return None
+        try:
+            return _decimal_text(value)
+        except (InvalidOperation, ValueError, TypeError):
+            issues.append({
+                "page_number": page_number,
+                "category": "transaction_balance_unusable",
+                "severity": "blocking",
+                "evidence": "Saldo da movimentação não pôde ser normalizado.",
+            })
+            return None
 
     def _finish_failure(self, document, run_id: str, actor: str, exc: Exception) -> dict:
         stamp = now()
