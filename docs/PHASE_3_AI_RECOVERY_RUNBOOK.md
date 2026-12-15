@@ -46,6 +46,8 @@ Use somente identificadores de modelos habilitados para sua conta e compatíveis
 - Até 180 KiB de payload (`ESCRITURA_AI_MAX_PAYLOAD_BYTES`).
 - Até 2 MiB de resposta (`ESCRITURA_AI_MAX_RESPONSE_BYTES`).
 - Timeout padrão de 90 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
+- Até 16.384 tokens de saída por chamada, como teto do provedor.
+- Timeout padrão de 90 segundos (`ESCRITURA_AI_TIMEOUT_SECONDS`).
 - Prévia expira em 10 minutos (`ESCRITURA_AI_PREVIEW_TTL_SECONDS`).
 
 Aumentar limites pode elevar custos e exposição de dados. Faça isso somente após avaliação.
@@ -57,7 +59,7 @@ Aumentar limites pode elevar custos e exposição de dados. Faça isso somente a
 3. O sistema armazena o original e executa a extração normal da Fase 2.
 4. Selecione somente as páginas com problemas ou dúvidas.
 5. Escolha explicitamente OpenAI ou Gemini e clique em **Preparar prévia para IA**.
-6. Confira páginas, provedor/modelo, tamanho, categorias e redações indicadas.
+6. Confira páginas, provedor/modelo, tamanho, categorias, redações indicadas e o texto exato (já redigido) que será enviado. Se mudar o provedor ou as páginas, gere uma nova prévia.
 7. Marque a confirmação e clique em **Confirmar e enviar à IA**. Sem essa ação, nenhuma chamada externa ocorre.
 8. A proposta só pode ser aceita para revisão se passar pelas validações locais de schema, página, valor, evidência literal e duplicidade com a extração determinística.
 9. Ao aceitar, o sistema cria um novo processamento `ai_recovery`. As movimentações ficam marcadas como candidatas e exigem revisão humana. Nenhuma conta contábil é classificada ou aprovada pela IA.
