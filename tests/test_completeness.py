@@ -24,7 +24,11 @@ def test_only_complete_pages_and_passed_balance_checks_can_reconcile():
     report = evaluate_completeness(
         expected_page_count=2,
         pages=[page(1), page(2)],
-        transactions=[object()],
+        transactions=[
+            SimpleNamespace(value=1, balance=101),
+            SimpleNamespace(value=-1, balance=100),
+            SimpleNamespace(value=2, balance=102),
+        ],
         checkpoints=[object()],
         validation=validation(pairs=2, pairs_closed=2),
     )
