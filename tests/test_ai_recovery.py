@@ -233,6 +233,16 @@ def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeyp
     result = service.confirm(document_id, "contabil", preview["preview_id"],
                              preview["payload_sha256"], "openai", True, preview["consent_version"], "idem-proposal-0001")
     assert result["status"] == "proposed"
+    replay = service.confirm(document_id, "contabil", preview["preview_id"],
+                             preview["payload_sha256"], "openai", True,
+                             preview["consent_version"], "idem-proposal-0001")
+    assert replay["request_id"] == result["request_id"]
+    with pytest.raises(AIRecoveryError) as duplicate:
+        service.confirm(document_id, "contabil", preview["preview_id"],
+                        preview["payload_sha256"], "openai", True,
+                        preview["consent_version"], "idem-proposal-0002")
+    assert duplicate.value.code == "preview_already_submitted"
+    assert duplicate.value.request_id == result["request_id"]
     accepted = service.accept_for_review(result["request_id"], "contabil")
     assert accepted["status"] == "accepted_for_review"
     assert accepted["extraction_run_id"]
