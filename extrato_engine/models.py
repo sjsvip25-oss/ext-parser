@@ -70,6 +70,14 @@ class Validation:
 
 
 @dataclass
+class PageExtraction:
+    page_number: int
+    source_mode: str
+    processing_status: str
+    warning: Optional[str] = None
+
+
+@dataclass
 class ParseResult:
     source: str
     transactions: list[Transaction]
@@ -79,3 +87,4 @@ class ParseResult:
     discarded: list[dict] = field(default_factory=list)
     document_confidence: float = 1.0
     document_confidence_label: str = "Alta"
+    pages: list[PageExtraction] = field(default_factory=list)
