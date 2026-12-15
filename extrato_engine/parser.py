@@ -132,13 +132,31 @@ def _validate(transactions: list[Transaction], checkpoints: list[Checkpoint]) ->
 
 
 class StatementParser:
-    def __init__(self, debug: bool=False):
+    def __init__(self, debug: bool=False, allow_unreadable: bool=False):
         self.debug=debug
+        self.allow_unreadable=allow_unreadable
 
     def parse(self, path: str) -> ParseResult:
         pages,text=load_pdf(path)
         if not any(p.text.strip() for p in pages):
-            raise ValueError("PDF sem camada textual utilizável e OCR não produziu texto suficiente")
+            if not self.allow_unreadable:
+                raise ValueError("PDF sem camada textual utilizável e OCR não produziu texto suficiente")
+            metadata = Metadata(institution="Não identificado")
+            metadata.warnings.append("Nenhuma página produziu texto utilizável.")
+            page_results = [
+                PageExtraction(
+                    page_number=page.number,
+                    source_mode="unreadable",
+                    processing_status="failed",
+                    warning=page.ocr_error or "Página sem texto utilizável.",
+                    text=page.text,
+                )
+                for page in pages
+            ]
+            return ParseResult(
+                str(path), [], [], metadata, Validation(), [], 0.0, "Baixa",
+                pages=page_results, profile_name="generic",
+            )
         profile=detect_profile(path,text)
         metadata=_extract_metadata(path,text,profile)
         for page in pages:
@@ -159,8 +177,10 @@ class StatementParser:
         # Never silently leave descriptions lowercase.
         for t in txs:
             t.description=(t.description or "").upper()
+        used_generic_fallback = False
         if not txs:
             # second chance generic fallback, even for known profiles
+            used_generic_fallback = True
             txs2,cps2,disc2=parse_generic(pages,metadata,PROFILE_BANK_NAMES.get(profile,profile))
             txs,cps,discarded=txs2,cps+cps2,discarded+disc2
             metadata.warnings.append(f"Perfil {profile} não produziu transações; fallback genérico utilizado")
@@ -176,10 +196,13 @@ class StatementParser:
                 source_mode=page.source_mode,
                 processing_status="failed" if page.source_mode == "unreadable" else "processed",
                 warning=page.ocr_error,
+                text=page.text,
             )
             for page in pages
         ]
         return ParseResult(
             str(path), txs, cps, metadata, validation, discarded, score, label,
             pages=page_results,
+            profile_name=profile,
+            used_generic_fallback=used_generic_fallback,
         )
