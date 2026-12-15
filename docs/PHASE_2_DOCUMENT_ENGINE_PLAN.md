@@ -289,6 +289,8 @@ The following Phase 2 foundations have now been committed to the working branch:
 - Authenticated APIs: extraction-run creation, document metadata, page outcomes, and paginated transaction candidates.
 - Root application wiring: the Phase 1 API now explicitly resolves its existing authentication modules and static assets from `Escritura_Inteligente/`; root requirements include the application and parser dependencies.
 - A GitHub Actions test workflow was added for root workflow tests and legacy application regression tests.
+- `backup_phase2.py`: offline, manifest-verified SQLite and document-storage backup, including original PDFs and derived page text.
+- `storage_audit.py`: read-only report of missing references, orphaned files, temporary artifacts, and unsafe paths; it never deletes files.
 
 ### Tests added (execution still pending)
 
@@ -310,7 +312,7 @@ New automated tests cover:
 3. Add optional OCR installation guidance (done) and verify Tesseract plus Portuguese language data in the intended runtime.
 4. Review parser fallback/candidate detection against a sanitized representative PDF corpus. No bank profile is certified yet.
 5. Add issue-list/review endpoints and explicit retry/error behavior where needed (issue/run/page/transaction read endpoints and concurrent-run rejection are implemented; manual issue resolution remains out of scope).
-6. Perform a restore rehearsal, add a non-destructive storage-orphan audit, and verify concurrency under load.
+6. Perform a restore rehearsal and verify concurrency under load (backup and non-destructive storage audit tooling are implemented).
 7. Perform final code/security review and Phase 2 acceptance gate.
 
 No AI provider calls, automatic layout creation, accounting classification, or Domínio export have been introduced.
@@ -319,14 +321,14 @@ No AI provider calls, automatic layout creation, accounting classification, or D
 
 Latest full verification:
 - Workflow: `Python tests`
-- Run: `49535618525` (run number 64)
+- Run: `49535859269` (run number 70)
 - Branch: `phase-2/document-engine-from-phase-1`
-- Tested commit: `e16f97a94cb9dd83623a37dbe74ba10f7798e091`
-- Root Phase 1/2 tests: **47 passed**
+- Tested commit: `db19c0afc65b3ecfa6af2b7a1a6bd1e467e9597c`
+- Root Phase 1/2 tests: **48 passed**
 - Legacy application regression tests: **12 passed**
-- Total: **59 passed**
+- Total: **60 passed**
 - Overall conclusion: **success**
 
 The only warnings were Starlette's deprecation notice about using `httpx` with `starlette.testclient`; neither test suite failed. Keep this warning visible for dependency maintenance.
 
-The successful run includes historical-run review APIs, parser fallback deduplication, conservative statement-period balance coverage, concurrent-run protection, and the offline backup script. Any subsequent code commit must trigger and pass the workflow again before it is treated as verified.
+The successful run includes historical-run review APIs, parser fallback deduplication, conservative statement-period balance coverage, concurrent-run protection, offline backup, and non-destructive storage auditing. Any subsequent code commit must trigger and pass the workflow again before it is treated as verified.
