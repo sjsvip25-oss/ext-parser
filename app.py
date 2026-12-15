@@ -1,5 +1,9 @@
-import os, sqlite3, json, uuid, hashlib, secrets, re, time
+import os, sqlite3, json, uuid, hashlib, secrets, re, time, sys
 from pathlib import Path
+REPO_BASE=Path(__file__).resolve().parent
+LEGACY_APP_DIR=REPO_BASE/'Escritura_Inteligente'
+if str(LEGACY_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(LEGACY_APP_DIR))
 from contextlib import contextmanager
 from datetime import datetime,timezone
 from fastapi import FastAPI, Request, UploadFile, File, Depends, HTTPException
@@ -13,7 +17,7 @@ from storage import migrate as migrate_workflow_schema
 from orchestration import BatchService, WorkflowError
 from document_storage import DocumentStorage, DocumentStorageError
 
-BASE=Path(__file__).resolve().parent; DATA=Path(os.environ.get('ESCRITURA_DATA',BASE/'dados')); DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
+BASE=REPO_BASE; STATIC_DIR=LEGACY_APP_DIR/'static'; DATA=Path(os.environ.get('ESCRITURA_DATA',BASE/'dados')); DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
 DB=DATA/'base.sqlite3'; USER=username(os.environ.get('ESCRITURA_USER','contador'))
 PDF_STORAGE=DocumentStorage(
     os.environ.get('ESCRITURA_DOCUMENTS', DATA/'documentos_originais'),
@@ -82,10 +86,10 @@ def rules(c,j):return [dict(x) for x in c.execute("SELECT * FROM rules WHERE com
 def public(j):return {k:v for k,v in j.items() if k not in ('original','exported')}
 def clean(s,n=200):return str(s or '').strip()[:n]
 @app.get('/')
-def home(req:Request):return FileResponse(BASE/'static/index.html') if session_user(req) else RedirectResponse('/login',status_code=303)
+def home(req:Request):return FileResponse(STATIC_DIR/'index.html') if session_user(req) else RedirectResponse('/login',status_code=303)
 @app.get('/login')
-def login_page(req:Request):return RedirectResponse('/',status_code=303) if session_user(req) else FileResponse(BASE/'static/login.html')
-app.mount('/static',StaticFiles(directory=BASE/'static'),name='static')
+def login_page(req:Request):return RedirectResponse('/',status_code=303) if session_user(req) else FileResponse(STATIC_DIR/'login.html')
+app.mount('/static',StaticFiles(directory=STATIC_DIR),name='static')
 @app.get('/api/companies')
 def companies(u=Depends(auth)):
     with db() as c:return [dict(x) for x in c.execute('SELECT * FROM companies WHERE active=1 AND owner=? ORDER BY legal',(u,))]
