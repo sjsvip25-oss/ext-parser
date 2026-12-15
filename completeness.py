@@ -86,8 +86,38 @@ def evaluate_completeness(
 
     checked_balances = balance_pairs_checked + daily_checked
     passed_balances = balance_pairs_closed + daily_closed
-    if checked_balances == 0:
+
+    # A passing sample of one or two balances is not proof that the statement
+    # was fully checked. Require complete coverage by either the transaction
+    # balance chain or every adjacent daily-checkpoint interval.
+    tx_with_balance = [
+        tx for tx in tx_rows
+        if getattr(tx, "value", None) is not None
+        and getattr(tx, "balance", None) is not None
+    ]
+    transaction_chain_complete = (
+        len(tx_rows) >= 2
+        and len(tx_with_balance) == len(tx_rows)
+        and balance_pairs_checked == len(tx_rows) - 1
+        and balance_pairs_closed == balance_pairs_checked
+    )
+    checkpoint_dates = {
+        getattr(checkpoint, "date", None)
+        for checkpoint in checkpoint_rows
+        if getattr(checkpoint, "date", None) is not None
+    }
+    daily_checkpoint_coverage_complete = (
+        len(checkpoint_dates) >= 2
+        and daily_checked == len(checkpoint_dates) - 1
+        and daily_closed == daily_checked
+    )
+    balance_coverage_complete = (
+        transaction_chain_complete or daily_checkpoint_coverage_complete
+    )
+    if not balance_coverage_complete:
         review = True
+        reasons.append("As verificações de saldo não cobrem integralmente a cadeia de movimentações ou todos os intervalos de checkpoints.")
+    if checked_balances == 0:
         reasons.append("Não houve evidência suficiente para executar uma verificação independente de saldos.")
     if any(getattr(page, "source_mode", None) in {"ocr", "mixed"} for page in page_rows):
         review = True
@@ -116,6 +146,7 @@ def evaluate_completeness(
         "daily_checkpoints_passed": daily_closed,
         "balance_checks_checked": checked_balances,
         "balance_checks_passed": passed_balances,
+        "balance_coverage_complete": balance_coverage_complete,
         "open_issues": len(open_issues),
     }
     return CompletenessReport(status, tuple(dict.fromkeys(reasons)), checks)
