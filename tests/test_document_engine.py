@@ -115,7 +115,7 @@ def test_document_engine_persists_run_page_text_and_preserves_retry_history(tmp_
     engine = DocumentEngine(conn, storage, parser=parser)
 
     first = engine.extract(document_id, "contabil")
-    assert first["status"] == "reconciled"
+    assert first["status"] == "reconciled", first
     first_run = first["extraction_run_id"]
     first_page = conn.execute(
         "SELECT extracted_text_key,extracted_text_sha256 FROM ei_extraction_page_results "
