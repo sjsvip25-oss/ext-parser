@@ -27,7 +27,7 @@ MAX_PAYLOAD_BYTES = int(os.environ.get("ESCRITURA_AI_MAX_PAYLOAD_BYTES", str(180
 MAX_RESPONSE_BYTES = int(os.environ.get("ESCRITURA_AI_MAX_RESPONSE_BYTES", str(2 * 1024 * 1024)))
 PREVIEW_TTL_SECONDS = int(os.environ.get("ESCRITURA_AI_PREVIEW_TTL_SECONDS", "600"))
 PROVIDER_TIMEOUT = float(os.environ.get("ESCRITURA_AI_TIMEOUT_SECONDS", "45"))
-DEFAULT_MODELS = {"openai": "gpt-4.1-mini", "gemini": "gemini-2.5-flash"}
+DEFAULT_MODELS = {"openai": "gpt-4.1-mini", "gemini": "gemini-3.8-flash"}
 
 
 class AIRecoveryError(ValueError):
@@ -766,7 +766,7 @@ class AIRecoveryService:
             url = "https://api.openai.com/v1/responses"
             headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
         else:
-            body = {"system_instruction": {"parts": [{"text": system}]},
+            body = {"systemInstruction": {"parts": [{"text": system}]},
                     "contents": [{"role": "user", "parts": [{"text": _canonical(payload).decode("utf-8")}]}],
                     "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema}}
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
