@@ -70,3 +70,17 @@ def test_rejects_storage_key_traversal_and_detects_corruption(tmp_path):
 def test_filename_normalization_handles_windows_paths_and_controls():
     assert safe_original_filename(r"C:\\fakepath\\extrato.pdf") == "extrato.pdf"
     assert safe_original_filename("../../") == "documento.pdf"
+
+
+def test_page_text_is_stored_separately_and_content_addressed(tmp_path):
+    storage = DocumentStorage(tmp_path / "private")
+    document_id = "a" * 32
+    run_id = "b" * 32
+    stored = storage.store_page_text(document_id, run_id, 1, "TEXTO EXTRAÍDO")
+    path = storage.root / stored.storage_key
+    assert path.read_text(encoding="utf-8") == "TEXTO EXTRAÍDO"
+    assert stored.sha256 == hashlib.sha256("TEXTO EXTRAÍDO".encode("utf-8")).hexdigest()
+    same = storage.store_page_text(document_id, run_id, 1, "TEXTO EXTRAÍDO")
+    assert same.storage_key == stored.storage_key
+    with pytest.raises(DocumentStorageError):
+        storage.store_page_text("../escape", run_id, 1, "texto")
