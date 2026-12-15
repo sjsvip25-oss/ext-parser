@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
 
 
 def audit_document_storage(conn, storage_root: str | Path) -> dict:
@@ -49,3 +50,21 @@ def audit_document_storage(conn, storage_root: str | Path) -> dict:
         "unsafe_references": sorted(unsafe_references),
         "unsafe_files": sorted(unsafe_files),
     }
+
+
+if __name__ == "__main__":
+    import json
+    import os
+
+    data_root = Path(os.environ.get("ESCRITURA_DATA", Path(__file__).resolve().parent / "dados"))
+    database = data_root / "base.sqlite3"
+    storage = Path(os.environ.get("ESCRITURA_DOCUMENTS", data_root / "documentos_originais"))
+    if not database.is_file():
+        raise SystemExit(f"Banco SQLite não encontrado: {database}")
+    connection = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+    try:
+        result = audit_document_storage(connection, storage)
+    finally:
+        connection.close()
+    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
