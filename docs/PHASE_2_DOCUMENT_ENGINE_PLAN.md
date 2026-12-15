@@ -274,3 +274,43 @@ Before enabling automatic extraction for any bank/layout, add a sanitized, non-p
 Do not commit live customer statements or sensitive banking/PII data. If safe representative fixtures cannot be committed, provide a private test corpus and a reproducible local test procedure. Until this gate is satisfied, development may proceed on storage, validation, and page inspection using synthetic fixtures, but a parser profile must not be declared complete or production-safe based only on synthetic tests.
 
 The Phase 1 branch also contains committed Python `__pycache__` artifacts. Cleanup and ignore rules should be handled as a separate, low-risk repository hygiene change after confirming the exact paths and avoiding unrelated deletions; do not mix this cleanup into document-engine behavior changes.
+
+## 14. Implementation progress (working branch only)
+
+The following Phase 2 foundations have now been committed to the working branch:
+
+- `document_storage.py`: private content-addressed PDF storage, bounded chunk reads, SHA-256 verification, PDF signature/structure checks, page-count and byte limits, atomic no-overwrite publication, and separate immutable derived page-text artifacts.
+- `POST /api/batches/{batch_id}/documents`: authenticated upload. Batch/company/bank ownership is checked before file storage and revalidated transactionally during registration. A physical-page inventory row is created for every PDF page.
+- `extrato_engine/pdf_source.py`: OCR is selected independently for each page lacking usable digital text. OCR failures remain explicit page outcomes. OCR raster dimensions are bounded.
+- `PageExtraction` and parser provenance fields: parser results now expose per-page source mode, processing status, warnings, extracted text, profile identity, and whether generic fallback was used. The default parser behavior for unreadable PDFs remains backward-compatible; the document engine opts into explicit unreadable results.
+- Schema migration v2: adds run-linked extraction issues and `ei_extraction_page_results`, preserving per-page outcomes across retries instead of overwriting historical results.
+- `completeness.py`: independent conservative gate. Reconciliation requires complete physical-page coverage, no unresolved material issues, and full balance-chain or daily-checkpoint coverage. OCR, generic fallback, unresolved candidates, or insufficient balance evidence require review; failed pages or failed checks produce incomplete status.
+- `document_engine.py`: verifies original bytes before parsing; stores derived page text; persists transactions, checkpoints, page results, issues, metrics, and audit events; creates a new immutable run on retry; and retains prior run evidence.
+- Authenticated APIs: extraction-run creation, document metadata, page outcomes, and paginated transaction candidates.
+- Root application wiring: the Phase 1 API now explicitly resolves its existing authentication modules and static assets from `Escritura_Inteligente/`; root requirements include the application and parser dependencies.
+- A GitHub Actions test workflow was added for root workflow tests and legacy application regression tests.
+
+### Tests added (execution still pending)
+
+New automated tests cover:
+- immutable PDF storage, hash verification, invalid files, size/page limits, safe paths, and derived text;
+- per-page OCR routing and OCR failure visibility;
+- stored-document registration and physical-page inventory;
+- additive migration from v1 to v2 and run-specific page-result retention;
+- completeness outcomes and balance-coverage requirements;
+- extraction persistence, retry history, and failure handling;
+- authenticated PDF upload and extraction API smoke flows.
+
+**Verification limitation:** the GitHub Actions workflow has been committed, but no workflow run was returned by the repository connection when checked. Therefore these tests must be treated as added, not as passing. Do not deploy or merge based on this progress report. The next engineering gate is to obtain an actual test run and fix any failures before adding more extraction behavior.
+
+### Remaining Phase 2 work
+
+1. Run the full root and legacy regression suites in GitHub Actions or a clean local checkout and fix all failures.
+2. Add authorization tests for document, page, transaction, and extraction-run endpoints across users/companies.
+3. Add optional OCR installation guidance and verify Tesseract plus Portuguese language data in the intended runtime.
+4. Review parser fallback/candidate detection against a sanitized representative PDF corpus. No bank profile is certified yet.
+5. Add issue-list/review endpoints and explicit retry/error behavior where needed.
+6. Complete backup/restore, storage-orphan handling, concurrency, and operational documentation.
+7. Perform final code/security review and Phase 2 acceptance gate.
+
+No AI provider calls, automatic layout creation, accounting classification, or Domínio export have been introduced.
