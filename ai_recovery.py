@@ -523,6 +523,11 @@ class AIRecoveryService:
             raise AIRecoveryError("request_not_rejectable", "Esta solicitação não pode ser rejeitada neste estado.", 409)
         with self.conn:
             self.conn.execute("UPDATE ei_ai_recovery_requests SET status='rejected',updated_at=? WHERE id=?", (_stamp(), request_id))
+            if row["extraction_run_id"]:
+                self.conn.execute(
+                    "UPDATE ei_extraction_runs SET status='superseded' WHERE id=? AND document_id=?",
+                    (row["extraction_run_id"], row["document_id"]),
+                )
             self._audit(document, actor, "ai_recovery_proposal_rejected", {
                 "request_id": request_id, "reason": str(reason or "Sem justificativa")[:300],
             })
