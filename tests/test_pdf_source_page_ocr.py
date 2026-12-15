@@ -21,7 +21,7 @@ def test_ocr_is_decided_per_page_for_mixed_document(tmp_path):
     calls = []
 
     def fake_ocr(page):
-        calls.append(page.number)
+        calls.append(page.number + 1)
         return "TEXTO OCR DA PAGINA DOIS"
 
     pages, full_text = load_pdf(str(path), ocr_page=fake_ocr)
