@@ -551,7 +551,7 @@ class AIRecoveryService:
             try:
                 signatures.add((
                     row["transaction_date"],
-                    normalize_text(row["original_description"] or ""),
+                    normalize_text(row["original_description"] or "").casefold(),
                     Decimal(row["amount_decimal"]),
                 ))
             except (InvalidOperation, ValueError):
@@ -559,7 +559,7 @@ class AIRecoveryService:
         for tx in transactions:
             signature = (
                 tx["date"],
-                normalize_text(tx["description"]),
+                normalize_text(tx["description"]).casefold(),
                 Decimal(tx["amount"]),
             )
             if signature in signatures:
@@ -673,7 +673,7 @@ class AIRecoveryService:
             currency = tx.get("currency")
             if currency is not None and (not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency)):
                 raise AIRecoveryError("provider_currency_invalid", "Código de moeda inválido.")
-            signature = (tx["page"], tx_date, description.casefold(), amount)
+            signature = (tx["page"], tx_date, normalize_text(description).casefold(), amount)
             if signature in seen:
                 raise AIRecoveryError("provider_duplicate_candidate", "A resposta contém movimentações duplicadas.")
             seen.add(signature)
