@@ -309,6 +309,8 @@ class DocumentEngine:
             warnings=warnings,
             missing_source_pages=parsed.metadata.missing_source_pages,
             used_generic_fallback=parsed.used_generic_fallback,
+            period_start=parsed.metadata.period_start,
+            period_end=parsed.metadata.period_end,
         )
 
         for issue in issues:
