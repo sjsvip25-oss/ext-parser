@@ -1,6 +1,6 @@
 # Escritura Inteligente — Phase 3: AI Recovery
 
-**Status:** Phase 3 execution specification; implementation not yet started.
+**Status:** Implementation in progress; acceptance gate not yet passed.
 **Baseline:** Phase 2 working branch `phase-2/document-engine-from-phase-1`.
 **Working branch:** `phase-3/ai-recovery-from-phase-2`.
 **Scope:** Explicit, user-confirmed AI-assisted recovery of uncertain or unsupported PDF statement extraction, with provider-independent OpenAI and Gemini adapters. No automatic submission and no accounting classification/approval.
@@ -223,3 +223,29 @@ Phase 3 is complete only when:
 - no accounting approval, rule learning, or layout publication is performed by AI recovery.
 
 No production deployment or merge to `main` is part of this phase.
+
+
+## 13. Implementation progress (2026-12-15)
+
+Implemented on the Phase 3 branch:
+- Additive SQLite schema migration v3 for preview manifests and AI recovery requests.
+- Local-only preview generation from selected extracted page text, including payload hash, expiry, bounded page/text/byte limits, and auxiliary CPF/CNPJ/labeled-account redaction.
+- Server-side OpenAI Responses API and Gemini generateContent adapters using environment credentials and structured JSON output.
+- Explicit confirmation, provider selection, one submission per preview, idempotency key, durable request state, and consent/provider audit events.
+- Local validation for strict fields, selected page scope, literal evidence, monetary value presence, duplicate candidates, and collisions with deterministic transactions.
+- Separate `ai_recovery` extraction run, candidate transactions and checkpoints; no accounting classification or approval.
+- Authenticated and CSRF-protected versioned endpoints under `/api/v1`, retaining internal `/api` aliases.
+- A PT-BR PDF workspace reachable from the main application at `/ai-recovery`.
+- Unit tests and a CI branch trigger for the Phase 3 branch.
+
+Files added/changed include `ai_recovery.py`, `document_storage.py`, `document_engine.py`, `app.py`, `storage.py` migration invocation, `tests/test_ai_recovery.py`, and the PDF workspace assets.
+
+Still pending before declaring Phase 3 complete:
+- Execute the full CI suite on the Phase 3 branch and fix any failures.
+- Verify both provider adapters against mocked HTTP responses in automated tests.
+- Run opt-in integration tests using valid provider credentials.
+- Review the UI in a real browser and verify the full upload → preview → confirmation → proposal → review journey.
+- Complete a security review of provider data minimization, retention/deletion, request concurrency and operational cost controls.
+- Verify migration and backup/restore against a copy of an existing Phase 2 database.
+
+The feature is not approved for production use until these gates pass.
