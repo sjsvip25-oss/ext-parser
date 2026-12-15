@@ -14,7 +14,7 @@ def test_backup_captures_database_and_original_plus_derived_files(tmp_path):
 
     storage = tmp_path / "documents"
     (storage / "sha256" / "ab").mkdir(parents=True)
-    (storage / "derived_text" / "a" * 0 if False else storage / "derived_text").mkdir(parents=True)
+    (storage / "derived_text").mkdir(parents=True)
     (storage / "sha256" / "ab" / "original.pdf").write_bytes(b"%PDF-original")
     (storage / "derived_text" / "page.txt").write_text("texto extraído", encoding="utf-8")
 
