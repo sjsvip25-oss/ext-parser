@@ -11,9 +11,15 @@ from engine import Book, Invalid, account, pair, norm, keyword_norm, suggest, MA
 from rule_text import validate_rule, dump_rules, parse_rules, evaluate, key, classification
 from storage import migrate as migrate_workflow_schema
 from orchestration import BatchService, WorkflowError
+from document_storage import DocumentStorage, DocumentStorageError
 
 BASE=Path(__file__).resolve().parent; DATA=Path(os.environ.get('ESCRITURA_DATA',BASE/'dados')); DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
 DB=DATA/'base.sqlite3'; USER=username(os.environ.get('ESCRITURA_USER','contador'))
+PDF_STORAGE=DocumentStorage(
+    os.environ.get('ESCRITURA_DOCUMENTS', DATA/'documentos_originais'),
+    max_bytes=int(os.environ.get('ESCRITURA_PDF_MAX_BYTES', 25*1024*1024)),
+    max_pages=int(os.environ.get('ESCRITURA_PDF_MAX_PAGES', 500)),
+)
 SECURE_COOKIE=os.environ.get('ESCRITURA_SECURE_COOKIE')=='1'
 def initial_password():
     if os.environ.get('ESCRITURA_PASSWORD'):return os.environ['ESCRITURA_PASSWORD']
@@ -120,6 +126,46 @@ def get_processing_batch(batch_id,u=Depends(auth)):
         result=dict(row)
         result['documents']=[dict(r) for r in c.execute('SELECT id,original_filename,content_sha256,media_type,byte_size,page_count,status,created_at FROM ei_statement_documents WHERE batch_id=? ORDER BY created_at',(batch_id,))]
         return result
+
+
+@app.post('/api/batches/{batch_id}/documents')
+async def upload_statement_document(batch_id: str, file: UploadFile = File(...), u=Depends(auth)):
+    # Content-Length is only an early rejection hint; the storage layer enforces
+    # the real byte limit while reading the spooled upload in bounded chunks.
+    content_length = req_length = None
+    # Starlette has already parsed multipart at this point. The actual file
+    # stream is still bounded by DocumentStorage.max_bytes.
+    try:
+        stored = PDF_STORAGE.store_chunks(
+            iter(lambda: file.file.read(64 * 1024), b''),
+            filename=file.filename,
+        )
+        with db() as c:
+            doc_id = BatchService(c).add_stored_document(
+                batch_id,
+                u,
+                stored.original_filename,
+                content_sha256=stored.sha256,
+                storage_key=stored.storage_key,
+                media_type='application/pdf',
+                byte_size=stored.byte_size,
+                page_count=stored.page_count,
+            )
+    except DocumentStorageError as exc:
+        status = 413 if exc.code == 'file_too_large' or exc.code == 'pdf_too_many_pages' else 400
+        raise HTTPException(status, {'code': exc.code, 'message': str(exc)})
+    except WorkflowError as exc:
+        raise Invalid(str(exc))
+    finally:
+        await file.close()
+    return {
+        'id': doc_id,
+        'filename': stored.original_filename,
+        'sha256': stored.sha256,
+        'byte_size': stored.byte_size,
+        'page_count': stored.page_count,
+        'status': 'uploaded',
+    }
 
 @app.get('/api/companies/{i}/banks')
 def banks(i,u=Depends(auth)):
