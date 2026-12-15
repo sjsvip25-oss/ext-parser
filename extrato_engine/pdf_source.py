@@ -30,7 +30,10 @@ def _ocr_page(page) -> str:
     import pytesseract
     import io
 
-    pix = page.get_pixmap(matrix=fitz.Matrix(2.3, 2.3), alpha=False)
+    scale = 2.3
+    if page.rect.width * scale > 12000 or page.rect.height * scale > 12000:
+        raise ValueError("Dimensões da página excedem o limite seguro para OCR.")
+    pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
     img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("L")
     img = ImageEnhance.Contrast(img).enhance(1.7)
     img = img.filter(ImageFilter.SHARPEN)
