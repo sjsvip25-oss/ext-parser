@@ -602,8 +602,8 @@ class AIRecoveryService:
             body = {"system_instruction": {"parts": [{"text": system}]},
                     "contents": [{"role": "user", "parts": [{"text": _canonical(payload).decode("utf-8")}]}],
                     "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema}}
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            headers = {"Content-Type": "application/json"}
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
         request = urllib.request.Request(url, data=_canonical(body), headers=headers, method="POST")
         try:
             with urllib.request.urlopen(request, timeout=PROVIDER_TIMEOUT) as response:
