@@ -588,7 +588,7 @@ class AIRecoveryService:
             if balance is not None:
                 if not isinstance(balance, str):
                     raise AIRecoveryError("provider_amount_invalid", "Saldo inválido.")
-                if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", balance):
+                if not re.fullmatch(r"-?(?:0|[1-9]\d*)(?:\.\d{1,6})?", balance):
                     raise AIRecoveryError("provider_amount_invalid", "Saldo em formato decimal inválido.")
                 try:
                     val = Decimal(balance)
