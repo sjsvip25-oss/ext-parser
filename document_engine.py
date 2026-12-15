@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 
 
 class DocumentEngineError(ValueError):
-    pass
+    def __init__(self, message: str, status_code: int = 404):
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def _iso(value):
@@ -73,18 +75,24 @@ class DocumentEngine:
             or row["batch_status"] not in {"receiving", "processing", "review"}
         ):
             raise DocumentEngineError("Documento não encontrado.")
+        if row and row["status"] == "processing":
+            raise DocumentEngineError("O documento já está em processamento.", 409)
         return row
 
     def extract(self, document_id: str, actor: str) -> dict:
-        document = self._authorized_document(document_id, actor)
-        previous = self.conn.execute(
-            """SELECT id FROM ei_extraction_runs
-               WHERE document_id=? ORDER BY started_at DESC LIMIT 1""",
-            (document_id,),
-        ).fetchone()
-        run_id = uid()
-        started = now()
-        with self.conn:
+        # Serialize run creation in SQLite so two simultaneous retry requests
+        # cannot start competing runs for the same document.
+        self.conn.commit()
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            document = self._authorized_document(document_id, actor)
+            previous = self.conn.execute(
+                """SELECT id FROM ei_extraction_runs
+                   WHERE document_id=? ORDER BY started_at DESC LIMIT 1""",
+                (document_id,),
+            ).fetchone()
+            run_id = uid()
+            started = now()
             if document["batch_status"] in {"receiving", "review"}:
                 self.conn.execute(
                     "UPDATE ei_processing_batches SET status='processing',updated_at=? WHERE id=?",
@@ -104,6 +112,10 @@ class DocumentEngine:
                 document, actor, run_id, "extraction_started",
                 {"supersedes_run_id": previous["id"] if previous else None},
             )
+            self.conn.commit()
+        except Exception:
+            self.conn.rollback()
+            raise
 
         try:
             original_path = self.storage.verify(
