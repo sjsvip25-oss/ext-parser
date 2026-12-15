@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id), state={document:null,preview:null,request:null};
 const el=(tag,attrs={},text)=>{const n=document.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n};
-async function api(url,method='GET',body){const o={method,headers:{'X-Escritura':'1'}};if(body instanceof FormData)o.body=body;else if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}const r=await fetch(url,o);if(r.status===401){location.href='/login';throw Error('Sessão encerrada.')}const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:(d.detail?.message||'Falha na operação ('+r.status+').'));return d}
+async function api(url,method='GET',body){const o={method,headers:{'X-Escritura':'1'}};if(body instanceof FormData)o.body=body;else if(body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}const r=await fetch(url,o);if(r.status===401){location.href='/login';throw Error('Sessão encerrada.')}const d=await r.json().catch(()=>({}));if(!r.ok){const detail=d.detail;const message=typeof detail==='string'?detail:(detail?.message||'Falha na operação ('+r.status+').');throw Error(message+(detail?.request_id?' Solicitação: '+detail.request_id:''))}return d}
 function error(e){$('error').textContent=e.message||String(e);$('error').hidden=false}
 async function safe(fn){$('error').hidden=true;try{await fn()}catch(e){error(e)}}
 function options(node,items,label){node.replaceChildren(el('option',{value:''},label));items.forEach(([v,t])=>node.append(el('option',{value:v},t)))}
