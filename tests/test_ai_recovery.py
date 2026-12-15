@@ -273,3 +273,15 @@ def test_provider_redirects_are_disabled():
     from ai_recovery import _NoRedirectHandler
     handler = _NoRedirectHandler()
     assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.invalid/") is None
+
+
+def test_preview_enforces_document_ownership_and_page_scope(tmp_path):
+    conn, storage, _batch, document_id, *_ = setup_document(tmp_path)
+    DocumentEngine(conn, storage, parser=QueueParser([parsed_result()])).extract(document_id, "contabil")
+    service = AIRecoveryService(conn, storage)
+    with pytest.raises(AIRecoveryError) as error:
+        service.preview(document_id, "intruso", "openai", [1])
+    assert error.value.code == "document_not_found"
+    with pytest.raises(AIRecoveryError) as error:
+        service.preview(document_id, "contabil", "openai", [2])
+    assert error.value.code == "page_selection_invalid"
