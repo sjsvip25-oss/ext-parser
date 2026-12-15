@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+import os
 
 import fitz
 
@@ -30,6 +31,10 @@ def _ocr_page(page) -> str:
     import pytesseract
     import io
 
+    configured_binary = os.environ.get('TESSERACT_CMD')
+    if configured_binary:
+        pytesseract.pytesseract.tesseract_cmd = configured_binary
+
     scale = 2.3
     if page.rect.width * scale > 12000 or page.rect.height * scale > 12000:
         raise ValueError("Dimensões da página excedem o limite seguro para OCR.")
@@ -37,7 +42,7 @@ def _ocr_page(page) -> str:
     img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("L")
     img = ImageEnhance.Contrast(img).enhance(1.7)
     img = img.filter(ImageFilter.SHARPEN)
-    return pytesseract.image_to_string(img, config="--psm 6") or ""
+    return pytesseract.image_to_string(\n        img, lang=os.environ.get("ESCRITURA_OCR_LANG", "por"), config="--psm 6"\n    ) or ""
 
 
 def load_pdf(
