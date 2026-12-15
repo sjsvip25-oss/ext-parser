@@ -17,6 +17,7 @@ from storage import migrate as migrate_workflow_schema
 from orchestration import BatchService, WorkflowError
 from document_storage import DocumentStorage, DocumentStorageError
 from document_engine import DocumentEngine, DocumentEngineError
+from ai_recovery import AIRecoveryService, AIRecoveryError, migrate_ai_schema
 
 BASE=REPO_BASE; STATIC_DIR=LEGACY_APP_DIR/'static'; DATA=Path(os.environ.get('ESCRITURA_DATA',BASE/'dados')); DATA.mkdir(mode=0o700,parents=True,exist_ok=True)
 DB=DATA/'base.sqlite3'; USER=username(os.environ.get('ESCRITURA_USER','contador'))
@@ -132,6 +133,7 @@ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,company TEXT,job TEXT,ev
         c.execute("ALTER TABLE rules ADD COLUMN kind TEXT NOT NULL DEFAULT 'similar'")
     initialize(c,USER,initial_password)
     migrate_workflow_schema(c)
+    migrate_ai_schema(c)
 try:DB.chmod(0o600)
 except OSError:pass
 uid=lambda:uuid.uuid4().hex
@@ -460,6 +462,66 @@ def list_document_extraction_issues(
             'page_size': page_size,
             'total': total,
         }
+
+
+def _ai_recovery_error(exc: AIRecoveryError):
+    raise HTTPException(exc.status_code, {"code": exc.code, "message": str(exc)})
+
+
+@app.post('/api/documents/{document_id}/ai-recovery/preview')
+def preview_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
+    try:
+        with db() as c:
+            return AIRecoveryService(c, PDF_STORAGE).preview(
+                document_id, u, body.get('provider'), body.get('pages')
+            )
+    except AIRecoveryError as exc:
+        _ai_recovery_error(exc)
+
+
+@app.post('/api/documents/{document_id}/ai-recovery/confirm')
+def confirm_ai_recovery(document_id: str, body: dict, u=Depends(auth)):
+    try:
+        with db() as c:
+            return AIRecoveryService(c, PDF_STORAGE).confirm(
+                document_id=document_id, actor=u,
+                preview_id=body.get('preview_id'),
+                payload_sha256=body.get('payload_sha256'),
+                provider=body.get('provider'),
+                confirmed=body.get('confirmed'),
+                idempotency_key=body.get('idempotency_key'),
+            )
+    except AIRecoveryError as exc:
+        _ai_recovery_error(exc)
+
+
+@app.get('/api/ai-recovery/{request_id}')
+def get_ai_recovery(request_id: str, u=Depends(auth)):
+    try:
+        with db() as c:
+            return AIRecoveryService(c, PDF_STORAGE).get_request(request_id, u)
+    except AIRecoveryError as exc:
+        _ai_recovery_error(exc)
+
+
+@app.post('/api/ai-recovery/{request_id}/accept-for-review')
+def accept_ai_recovery_for_review(request_id: str, u=Depends(auth)):
+    try:
+        with db() as c:
+            return AIRecoveryService(c, PDF_STORAGE).accept_for_review(request_id, u)
+    except AIRecoveryError as exc:
+        _ai_recovery_error(exc)
+
+
+@app.post('/api/ai-recovery/{request_id}/reject')
+def reject_ai_recovery(request_id: str, body: dict, u=Depends(auth)):
+    try:
+        with db() as c:
+            return AIRecoveryService(c, PDF_STORAGE).reject(
+                request_id, u, clean(body.get('reason'), 300)
+            )
+    except AIRecoveryError as exc:
+        _ai_recovery_error(exc)
 
 @app.get('/api/companies/{i}/banks')
 def banks(i,u=Depends(auth)):
