@@ -207,11 +207,19 @@ class AIRecoveryService:
             if len(text) > MAX_PAGE_CHARS:
                 raise AIRecoveryError("page_text_too_large", f"O texto da página {page_number} excede o limite permitido.")
             redacted, labels = _redact(text)
+            warning_values = json.loads(row["warning_json"] or "[]")
+            if not isinstance(warning_values, list):
+                raise AIRecoveryError("page_warning_invalid", "Avisos da página estão em formato inválido.", 409)
+            safe_warnings = []
+            for warning in warning_values[:20]:
+                safe_warning, warning_labels = _redact(str(warning)[:500])
+                redaction_types.update(warning_labels)
+                safe_warnings.append(safe_warning)
             redaction_types.update(labels)
             payload_pages.append({
                 "page": page_number,
                 "source_mode": row["source_mode"],
-                "warnings": json.loads(row["warning_json"] or "[]"),
+                "warnings": safe_warnings,
                 "statement_text": redacted,
             })
         payload = {
@@ -267,7 +275,7 @@ class AIRecoveryService:
             "prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION,
             "expires_at": expires,
             "page_previews": [
-                {"page": page["page"], "text": page["statement_text"]}
+                {"page": page["page"], "text": page["statement_text"], "warnings": page["warnings"]}
                 for page in payload["pages"]
             ],
             "warning": "O texto exibido acima será enviado ao provedor escolhido após sua confirmação explícita. A redação automática é limitada; outros dados pessoais ou financeiros podem permanecer. Revise o conteúdo antes de confirmar.",
