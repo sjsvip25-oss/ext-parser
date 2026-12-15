@@ -163,7 +163,7 @@ class AIRecoveryService:
             raise AIRecoveryError("page_selection_invalid", "Há páginas fora dos limites do documento.")
         if source_run_id is None:
             latest = self.conn.execute(
-                """SELECT id FROM ei_extraction_runs WHERE document_id=?
+                """SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery'
                    AND status IN ('completed','review_required') ORDER BY started_at DESC LIMIT 1""",
                 (document_id,),
             ).fetchone()
@@ -171,7 +171,7 @@ class AIRecoveryService:
                 raise AIRecoveryError("extraction_required", "Execute a extração do documento antes de solicitar recuperação por IA.", 409)
             source_run_id = latest["id"]
         run = self.conn.execute(
-            "SELECT id FROM ei_extraction_runs WHERE id=? AND document_id=? AND status IN ('completed','review_required')",
+            "SELECT id FROM ei_extraction_runs WHERE id=? AND document_id=? AND method!='ai_recovery' AND status IN ('completed','review_required')",
             (source_run_id, document_id),
         ).fetchone()
         if not run:
@@ -424,7 +424,7 @@ class AIRecoveryService:
                         extraction_origin,uncertainty_json,is_candidate)
                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'ai',?,1)""",
                     (_id(), row["document_id"], run_id, index, tx["date"], tx["description"],
-                     tx["description"].casefold(), tx["amount"], tx["currency"] or "BRL",
+                     tx["description"].casefold(), tx["amount"], tx["currency"] or "UNK",
                      "credit" if amount > 0 else "debit" if amount < 0 else "unknown",
                      tx["balance"], tx["counterparty"], tx["reference"], tx["page"],
                      tx["evidence"], json.dumps({"uncertain": tx["uncertain"],
