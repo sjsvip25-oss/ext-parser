@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - phase-2/document-engine-from-phase-1
+      - phase-3/ai-recovery-from-phase-2
   pull_request:
     branches:
       - phase-1/escritura-inteligente
