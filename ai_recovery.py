@@ -807,7 +807,8 @@ class AIRecoveryService:
             "provider_invalid_json", "provider_schema_invalid", "provider_page_scope_invalid",
             "provider_evidence_invalid", "provider_amount_invalid", "provider_amount_evidence_mismatch",
             "provider_date_invalid", "provider_currency_invalid", "provider_duplicate_candidate",
-            "provider_deterministic_collision", "provider_response_too_large", "provider_empty_response",
+            "provider_deterministic_collision", "provider_balance_inconsistent",
+            "provider_response_too_large", "provider_empty_response",
         }
         status = "rejected" if code in rejected_codes else "failed"
         with self.conn:
