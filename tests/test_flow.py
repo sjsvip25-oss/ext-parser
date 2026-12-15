@@ -302,6 +302,12 @@ def test_document_extraction_api_returns_conservative_review_and_preserves_retry
     pages = client.get(f'/api/documents/{document_id}/pages')
     assert pages.status_code == 200
     assert pages.json()[0]['processing_status'] == 'processed'
+    first_run_pages = client.get(
+        f'/api/documents/{document_id}/pages',
+        params={'extraction_run_id': first_run},
+    )
+    assert first_run_pages.status_code == 200
+    assert first_run_pages.json()[0]['source_mode'] == 'digital_text'
 
     second = client.post(f'/api/documents/{document_id}/extraction-runs')
     assert second.status_code == 200, second.text
@@ -309,6 +315,12 @@ def test_document_extraction_api_returns_conservative_review_and_preserves_retry
     transactions = client.get(f'/api/documents/{document_id}/transactions')
     assert transactions.status_code == 200
     assert transactions.json()['extraction_run_id'] == second.json()['extraction_run_id']
+    historical_transactions = client.get(
+        f'/api/documents/{document_id}/transactions',
+        params={'extraction_run_id': first_run},
+    )
+    assert historical_transactions.status_code == 200
+    assert historical_transactions.json()['extraction_run_id'] == first_run
     runs = client.get(f'/api/documents/{document_id}/extraction-runs')
     assert runs.status_code == 200
     assert len(runs.json()) == 2
