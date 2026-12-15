@@ -233,6 +233,7 @@ def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeyp
     result = service.confirm(document_id, "contabil", preview["preview_id"],
                              preview["payload_sha256"], "openai", True, preview["consent_version"], "idem-proposal-0001")
     assert result["status"] == "proposed"
+    assert result["proposal_preview"]["transactions"][0]["description"] == "TARIFA"
     replay = service.confirm(document_id, "contabil", preview["preview_id"],
                              preview["payload_sha256"], "openai", True,
                              preview["consent_version"], "idem-proposal-0001")
