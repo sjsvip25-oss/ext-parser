@@ -136,7 +136,10 @@ def _redact(text: str) -> tuple[str, list[str]]:
 
 def _model(provider: str) -> str:
     env_name = "OPENAI_MODEL" if provider == "openai" else "GEMINI_MODEL"
-    return os.environ.get(env_name, DEFAULT_MODELS[provider]).strip()
+    model = os.environ.get(env_name, "").strip() or DEFAULT_MODELS[provider]
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", model):
+        raise AIRecoveryError("provider_model_invalid", "Identificador de modelo inválido na configuração do servidor.", 503)
+    return model
 
 
 def _owned_document(conn, document_id: str, actor: str):
