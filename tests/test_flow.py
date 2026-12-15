@@ -309,3 +309,9 @@ def test_document_extraction_api_returns_conservative_review_and_preserves_retry
     transactions = client.get(f'/api/documents/{document_id}/transactions')
     assert transactions.status_code == 200
     assert transactions.json()['extraction_run_id'] == second.json()['extraction_run_id']
+    runs = client.get(f'/api/documents/{document_id}/extraction-runs')
+    assert runs.status_code == 200
+    assert len(runs.json()) == 2
+    issues = client.get(f'/api/documents/{document_id}/issues')
+    assert issues.status_code == 200
+    assert issues.json()['extraction_run_id'] == second.json()['extraction_run_id']
