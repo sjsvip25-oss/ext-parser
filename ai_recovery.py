@@ -852,7 +852,7 @@ class AIRecoveryService:
         output_text = next((part.get("text") for part in parts if isinstance(part.get("text"), str)), None)
         if not output_text:
             raise AIRecoveryError("provider_empty_response", "O provedor não retornou conteúdo estruturado.", 502)
-        return output_text, None, envelope.get("usageMetadata")
+        return output_text, envelope.get("responseId"), envelope.get("usageMetadata")
 
     def _fail(self, request_id, document, actor, code):
         rejected_codes = {
