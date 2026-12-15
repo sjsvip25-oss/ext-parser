@@ -482,6 +482,14 @@ class AIRecoveryService:
                 "UPDATE ei_ai_recovery_requests SET status='accepted_for_review',extraction_run_id=?,updated_at=? WHERE id=?",
                 (run_id, _stamp(), request_id),
             )
+            self.conn.execute(
+                "UPDATE ei_statement_documents SET status='review_required' WHERE id=?",
+                (row["document_id"],),
+            )
+            self.conn.execute(
+                "UPDATE ei_processing_batches SET status='review',updated_at=? WHERE id=?",
+                (_stamp(), document["batch_id"]),
+            )
             self._audit(document, actor, "ai_recovery_proposal_accepted_for_review", {
                 "request_id": request_id, "extraction_run_id": run_id,
                 "transactions": len(result["transactions"]),
