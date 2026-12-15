@@ -307,10 +307,10 @@ New automated tests cover:
 
 1. Run the full root and legacy regression suites in GitHub Actions or a clean local checkout and fix all failures.
 2. Add authorization tests for document, page, transaction, and extraction-run endpoints across users/companies.
-3. Add optional OCR installation guidance and verify Tesseract plus Portuguese language data in the intended runtime.
+3. Add optional OCR installation guidance (done) and verify Tesseract plus Portuguese language data in the intended runtime.
 4. Review parser fallback/candidate detection against a sanitized representative PDF corpus. No bank profile is certified yet.
-5. Add issue-list/review endpoints and explicit retry/error behavior where needed.
-6. Complete backup/restore, storage-orphan handling, concurrency, and operational documentation.
+5. Add issue-list/review endpoints and explicit retry/error behavior where needed (issue/run/page/transaction read endpoints and concurrent-run rejection are implemented; manual issue resolution remains out of scope).
+6. Perform a restore rehearsal, add a non-destructive storage-orphan audit, and verify concurrency under load.
 7. Perform final code/security review and Phase 2 acceptance gate.
 
 No AI provider calls, automatic layout creation, accounting classification, or Domínio export have been introduced.
@@ -319,14 +319,14 @@ No AI provider calls, automatic layout creation, accounting classification, or D
 
 Latest full verification:
 - Workflow: `Python tests`
-- Run: `49535346200` (run number 59)
+- Run: `49535618525` (run number 64)
 - Branch: `phase-2/document-engine-from-phase-1`
-- Tested commit: `d12839745cd1dfd7241b6f25bc6793c2c7f186db`
-- Root Phase 1/2 tests: **45 passed**
+- Tested commit: `e16f97a94cb9dd83623a37dbe74ba10f7798e091`
+- Root Phase 1/2 tests: **47 passed**
 - Legacy application regression tests: **12 passed**
-- Total: **57 passed**
+- Total: **59 passed**
 - Overall conclusion: **success**
 
 The only warnings were Starlette's deprecation notice about using `httpx` with `starlette.testclient`; neither test suite failed. Keep this warning visible for dependency maintenance.
 
-The successful run includes the historical-run review APIs, parser fallback deduplication, conservative statement-period balance coverage, and concurrent-run protection. Any subsequent code commit must trigger and pass the workflow again before it is treated as verified.
+The successful run includes historical-run review APIs, parser fallback deduplication, conservative statement-period balance coverage, concurrent-run protection, and the offline backup script. Any subsequent code commit must trigger and pass the workflow again before it is treated as verified.
