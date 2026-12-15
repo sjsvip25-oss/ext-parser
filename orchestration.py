@@ -42,6 +42,26 @@ class BatchService:
         return doc_id
 
 
+    def assert_can_receive_document(self, batch_id: str, actor: str) -> None:
+        """Authorize and validate the intake scope before consuming file bytes."""
+        batch = self.conn.execute(
+            """SELECT b.*, c.owner AS company_owner, c.active AS company_active,
+                      k.company AS bank_company, k.active AS bank_active
+               FROM ei_processing_batches b
+               JOIN companies c ON c.id=b.company_id
+               JOIN banks k ON k.id=b.bank_id
+               WHERE b.id=?""",
+            (batch_id,),
+        ).fetchone()
+        if not batch:
+            raise WorkflowError("Lote não encontrado.")
+        if batch["created_by"] != actor or batch["company_owner"] != actor:
+            raise WorkflowError("Lote não pertence ao usuário autenticado.")
+        if not batch["company_active"] or not batch["bank_active"] or batch["bank_company"] != batch["company_id"]:
+            raise WorkflowError("Empresa ou conta bancária inativa ou inválida.")
+        if batch["status"] not in ("created", "receiving"):
+            raise WorkflowError("O lote não aceita novos documentos.")
+
     def add_stored_document(
         self,
         batch_id: str,
