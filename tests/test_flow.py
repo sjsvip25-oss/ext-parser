@@ -293,7 +293,7 @@ def test_document_extraction_api_returns_conservative_review_and_preserves_retry
     first = client.post(f'/api/documents/{document_id}/extraction-runs')
     assert first.status_code == 200, first.text
     first_result = first.json()
-    assert first_result['status'] == 'review_required'
+    assert first_result['status'] == 'review_required', first_result
     first_run = first_result['extraction_run_id']
 
     detail = client.get(f'/api/documents/{document_id}')
