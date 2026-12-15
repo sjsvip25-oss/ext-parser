@@ -72,6 +72,15 @@ def parsed_result(source_mode="digital_text", checked=True):
         raw_text="02/12/2026 PIX RECEBIDO 10,00 110,00",
         strategy="fixture",
     )
+    second_transaction = Transaction(
+        date=date(2026, 12, 3),
+        description="PAGAMENTO",
+        value=Decimal("-5.00"),
+        balance=Decimal("105.00"),
+        page=1,
+        raw_text="03/12/2026 PAGAMENTO -5,00 105,00",
+        strategy="fixture",
+    )
     checkpoint = Checkpoint(
         date=date(2026, 12, 1),
         balance=Decimal("100.00"),
@@ -80,7 +89,7 @@ def parsed_result(source_mode="digital_text", checked=True):
     )
     return ParseResult(
         source="fixture.pdf",
-        transactions=[transaction],
+        transactions=[transaction, second_transaction],
         checkpoints=[checkpoint],
         metadata=metadata,
         validation=validation,
@@ -132,7 +141,7 @@ def test_document_engine_persists_run_page_text_and_preserves_retry_history(tmp_
     assert conn.execute(
         "SELECT COUNT(*) FROM ei_extracted_transactions WHERE document_id=?",
         (document_id,),
-    ).fetchone()[0] == 2
+    ).fetchone()[0] == 4
     assert storage.verify(stored.storage_key, stored.sha256, stored.byte_size).read_bytes() == original
     assert conn.execute(
         "SELECT status FROM ei_processing_batches WHERE id=?", (batch_id,)
