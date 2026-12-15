@@ -268,7 +268,9 @@ def get_statement_document(document_id: str, u=Depends(auth)):
 
 
 @app.get('/api/documents/{document_id}/pages')
-def list_statement_document_pages(document_id: str, u=Depends(auth)):
+def list_statement_document_pages(
+    document_id: str, extraction_run_id: str | None = None, u=Depends(auth)
+):
     with db() as c:
         owned = c.execute(
             """SELECT 1 FROM ei_statement_documents d
@@ -281,10 +283,31 @@ def list_statement_document_pages(document_id: str, u=Depends(auth)):
         ).fetchone()
         if not owned:
             raise HTTPException(404, 'Documento não encontrado.')
+        latest = c.execute(
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? ORDER BY started_at DESC LIMIT 1",
+            (document_id,),
+        ).fetchone()
+        selected_run = extraction_run_id or (latest["id"] if latest else None)
+        if selected_run:
+            run = c.execute(
+                "SELECT 1 FROM ei_extraction_runs WHERE id=? AND document_id=?",
+                (selected_run, document_id),
+            ).fetchone()
+            if not run:
+                raise HTTPException(404, 'Processamento não encontrado.')
+            return [
+                dict(row) for row in c.execute(
+                    """SELECT page_number,source_mode,processing_status,
+                              warning_json,candidate_count,extracted_text_sha256
+                       FROM ei_extraction_page_results
+                       WHERE document_id=? AND extraction_run_id=? ORDER BY page_number""",
+                    (document_id, selected_run),
+                )
+            ]
         return [
             dict(row) for row in c.execute(
                 """SELECT page_number,source_mode,processing_status,
-                          warning_json,candidate_count
+                          warning_json,candidate_count,extracted_text_sha256
                    FROM ei_document_pages WHERE document_id=? ORDER BY page_number""",
                 (document_id,),
             )
@@ -293,7 +316,11 @@ def list_statement_document_pages(document_id: str, u=Depends(auth)):
 
 @app.get('/api/documents/{document_id}/transactions')
 def list_statement_document_transactions(
-    document_id: str, page: int = 1, page_size: int = 100, u=Depends(auth)
+    document_id: str,
+    extraction_run_id: str | None = None,
+    page: int = 1,
+    page_size: int = 100,
+    u=Depends(auth),
 ):
     if page < 1 or page_size < 1 or page_size > 200:
         raise Invalid('Paginação inválida.')
@@ -314,11 +341,18 @@ def list_statement_document_transactions(
                ORDER BY started_at DESC LIMIT 1""",
             (document_id,),
         ).fetchone()
-        if not latest:
+        selected_run = extraction_run_id or (latest['id'] if latest else None)
+        if not selected_run:
             return {'items': [], 'page': page, 'page_size': page_size, 'total': 0}
+        run = c.execute(
+            "SELECT 1 FROM ei_extraction_runs WHERE id=? AND document_id=?",
+            (selected_run, document_id),
+        ).fetchone()
+        if not run:
+            raise HTTPException(404, 'Processamento não encontrado.')
         total = c.execute(
             "SELECT COUNT(*) FROM ei_extracted_transactions WHERE extraction_run_id=?",
-            (latest['id'],),
+            (selected_run,),
         ).fetchone()[0]
         items = [
             dict(row) for row in c.execute(
@@ -328,11 +362,11 @@ def list_statement_document_transactions(
                           extraction_origin,uncertainty_json,is_candidate
                    FROM ei_extracted_transactions
                    WHERE extraction_run_id=? ORDER BY source_order LIMIT ? OFFSET ?""",
-                (latest['id'], page_size, (page - 1) * page_size),
+                (selected_run, page_size, (page - 1) * page_size),
             )
         ]
         return {
-            'extraction_run_id': latest['id'],
+            'extraction_run_id': selected_run,
             'items': items,
             'page': page,
             'page_size': page_size,
