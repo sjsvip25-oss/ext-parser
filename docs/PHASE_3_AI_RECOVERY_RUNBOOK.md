@@ -77,7 +77,7 @@ Aumentar limites pode elevar custos e exposição de dados. Faça isso somente a
 - Prévia e confirmação passam pela autenticação e pelo token CSRF já usado pela aplicação.
 - A autorização verifica documento, lote, empresa e conta bancária do usuário.
 - O hash da prévia, o prazo, o provedor e o conteúdo são revalidados antes do envio.
-- Uma prévia só pode ser enviada uma vez. A chave de idempotência impede repetição acidental; uma nova tentativa exige nova prévia e nova confirmação.
+- Uma prévia só pode ser enviada uma vez. A chave de idempotência impede repetição acidental; uma nova tentativa exige nova prévia e nova confirmação. Solicitações que permanecerem em andamento por mais de cinco minutos passam a `provider_outcome_unknown` quando o status é consultado; antes de tentar novamente, confira o painel de uso do provedor para evitar cobrança duplicada.
 - Falhas de provedor não acionam outro provedor automaticamente.
 - Saídas que não correspondam exatamente ao schema ou não tenham evidência literal são rejeitadas.
 - Valores são comparados com valores monetários encontrados no trecho de evidência; a igualdade literal não prova que a interpretação contábil está correta.
