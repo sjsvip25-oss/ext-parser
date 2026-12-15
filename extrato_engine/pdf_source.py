@@ -42,7 +42,9 @@ def _ocr_page(page) -> str:
     img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("L")
     img = ImageEnhance.Contrast(img).enhance(1.7)
     img = img.filter(ImageFilter.SHARPEN)
-    return pytesseract.image_to_string(\n        img, lang=os.environ.get("ESCRITURA_OCR_LANG", "por"), config="--psm 6"\n    ) or ""
+    return pytesseract.image_to_string(
+        img, lang=os.environ.get("ESCRITURA_OCR_LANG", "por"), config="--psm 6"
+    ) or ""
 
 
 def load_pdf(
