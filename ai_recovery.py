@@ -497,7 +497,7 @@ class AIRecoveryService:
             try:
                 signatures.add((
                     row["transaction_date"],
-                    re.sub(r"\\s+", " ", (row["original_description"] or "").casefold()).strip(),
+                    re.sub(r"\s+", " ", (row["original_description"] or "").casefold()).strip(),
                     Decimal(row["amount_decimal"]),
                 ))
             except (InvalidOperation, ValueError):
@@ -505,7 +505,7 @@ class AIRecoveryService:
         for tx in transactions:
             signature = (
                 tx["date"],
-                re.sub(r"\\s+", " ", tx["description"].casefold()).strip(),
+                re.sub(r"\s+", " ", tx["description"].casefold()).strip(),
                 Decimal(tx["amount"]),
             )
             if signature in signatures:
