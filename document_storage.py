@@ -119,7 +119,12 @@ class DocumentStorage:
     def store_chunks(
         self, chunks: Iterable[bytes], *, filename: str | None = None
     ) -> StoredDocument:
-        fd, temp_name = tempfile.mkstemp(prefix="upload-", suffix=".part", dir=self.temporary)
+        try:
+            fd, temp_name = tempfile.mkstemp(prefix="upload-", suffix=".part", dir=self.temporary)
+        except OSError as exc:
+            raise DocumentStorageError(
+                "storage_unavailable", "Não foi possível preparar o armazenamento do documento."
+            ) from exc
         temp_path = Path(temp_name)
         digest = hashlib.sha256()
         size = 0
@@ -146,7 +151,7 @@ class DocumentStorage:
 
             if size == 0:
                 raise DocumentStorageError("file_empty", "O arquivo enviado está vazio.")
-            if bytes(prefix) != b"%PDF-":
+            if b"%PDF-" not in prefix:
                 raise DocumentStorageError("not_pdf", "O arquivo enviado não é um PDF válido.")
 
             page_count = inspect_pdf(temp_path, max_pages=self.max_pages)
