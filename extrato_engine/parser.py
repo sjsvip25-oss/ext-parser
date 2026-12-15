@@ -178,12 +178,16 @@ class StatementParser:
         for t in txs:
             t.description=(t.description or "").upper()
         used_generic_fallback = False
-        if not txs:
-            # second chance generic fallback, even for known profiles
+        if not txs and profile != "generic":
+            # A known profile that yields no movements gets one explicit
+            # generic fallback attempt. The generic profile itself must not
+            # parse the same pages twice or duplicate checkpoints/issues.
             used_generic_fallback = True
             txs2,cps2,disc2=parse_generic(pages,metadata,PROFILE_BANK_NAMES.get(profile,profile))
             txs,cps,discarded=txs2,cps+cps2,discarded+disc2
             metadata.warnings.append(f"Perfil {profile} não produziu transações; fallback genérico utilizado")
+        elif not txs:
+            metadata.warnings.append("O parser genérico não identificou movimentações neste documento.")
         validation=_validate(txs,cps)
         low=validation.low_confidence_count; med=validation.medium_confidence_count
         total=max(1,len(txs))
