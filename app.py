@@ -242,8 +242,8 @@ def create_document_extraction_run(document_id: str, u=Depends(auth)):
     try:
         with db() as c:
             result = DocumentEngine(c, PDF_STORAGE).extract(document_id, u)
-    except DocumentEngineError:
-        raise HTTPException(404, 'Documento não encontrado.')
+    except DocumentEngineError as exc:
+        raise HTTPException(exc.status_code, str(exc))
     return result
 
 
