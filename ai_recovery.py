@@ -355,13 +355,6 @@ class AIRecoveryService:
 
         self.conn.commit()
         self.conn.execute("BEGIN IMMEDIATE")
-        current_source = self.conn.execute(
-            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
-            (document_id,),
-        ).fetchone()
-        if not current_source or current_source["id"] != preview["source_run_id"]:
-            self.conn.rollback()
-            raise AIRecoveryError("preview_stale", "A extração mudou antes do envio. Gere uma nova prévia.", 409)
         existing = self.conn.execute(
             "SELECT * FROM ei_ai_recovery_requests WHERE actor=? AND idempotency_key=?",
             (actor, idempotency_key),
@@ -371,6 +364,13 @@ class AIRecoveryService:
             if existing["preview_id"] != preview_id or existing["payload_sha256"] != payload_sha256:
                 raise AIRecoveryError("idempotency_conflict", "A chave de idempotência já foi utilizada em outro envio.", 409)
             return self._public_request(existing)
+        current_source = self.conn.execute(
+            "SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery' ORDER BY started_at DESC LIMIT 1",
+            (document_id,),
+        ).fetchone()
+        if not current_source or current_source["id"] != preview["source_run_id"]:
+            self.conn.rollback()
+            raise AIRecoveryError("preview_stale", "A extração mudou antes do envio. Gere uma nova prévia.", 409)
         submitted_preview = self.conn.execute(
             "SELECT id FROM ei_ai_recovery_requests WHERE preview_id=?", (preview_id,)
         ).fetchone()
