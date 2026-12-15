@@ -490,7 +490,7 @@ class AIRecoveryService:
             target = abs(Decimal(amount_text))
         except (InvalidOperation, ValueError):
             return False
-        tokens = re.findall(r"(?<![\\d])(?:\\d{1,3}(?:\\.\\d{3})+|\\d+)[,.]\\d{2}(?![\\d])", evidence)
+        tokens = re.findall(r"(?<![\d])(?:\d{1,3}(?:\.\d{3})+|\d+)[,.]\d{2}(?![\d])", evidence)
         for token in tokens:
             normalized = token.replace(".", "").replace(",", ".") if "," in token else token
             try:
@@ -533,7 +533,7 @@ class AIRecoveryService:
                 raise AIRecoveryError("provider_schema_invalid", "Descrição de movimentação inválida.")
             if not isinstance(amount, str) or len(amount) > 40:
                 raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação inválido.")
-            if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", amount):
+            if not re.fullmatch(r"-?(?:0|[1-9]\d*)(?:\.\d{1,6})?", amount):
                 raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação não está em formato decimal canônico.")
             try:
                 decimal_amount = Decimal(amount)
@@ -587,7 +587,7 @@ class AIRecoveryService:
                 raise AIRecoveryError("provider_evidence_invalid", "Um saldo não possui evidência literal na página de origem.")
             if kind not in {"opening", "daily", "closing", "other"} or not isinstance(amount, str):
                 raise AIRecoveryError("provider_schema_invalid", "Checkpoint inválido.")
-            if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", amount):
+            if not re.fullmatch(r"-?(?:0|[1-9]\d*)(?:\.\d{1,6})?", amount):
                 raise AIRecoveryError("provider_amount_invalid", "Valor de checkpoint em formato inválido.")
             if not self._amount_supported_by_evidence(amount, evidence):
                 raise AIRecoveryError("provider_amount_evidence_mismatch", "O valor do checkpoint não aparece na evidência literal.")
