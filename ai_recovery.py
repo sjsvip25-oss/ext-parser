@@ -99,7 +99,8 @@ def migrate_ai_schema(conn: sqlite3.Connection) -> None:
             error_code TEXT,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
-            UNIQUE(actor, idempotency_key)
+            UNIQUE(actor, idempotency_key),
+            UNIQUE(preview_id)
         );
         CREATE INDEX IF NOT EXISTS ei_ai_requests_document
             ON ei_ai_recovery_requests(document_id, created_at);
@@ -305,6 +306,23 @@ class AIRecoveryService:
             raise AIRecoveryError("provider_not_configured",
                 "O provedor selecionado não está configurado no servidor. Configure a chave de API e tente novamente.", 503)
 
+        self.conn.commit()
+        self.conn.execute("BEGIN IMMEDIATE")
+        existing = self.conn.execute(
+            "SELECT * FROM ei_ai_recovery_requests WHERE actor=? AND idempotency_key=?",
+            (actor, idempotency_key),
+        ).fetchone()
+        if existing:
+            self.conn.rollback()
+            if existing["preview_id"] != preview_id or existing["payload_sha256"] != payload_sha256:
+                raise AIRecoveryError("idempotency_conflict", "A chave de idempotência já foi utilizada em outro envio.", 409)
+            return self._public_request(existing)
+        submitted_preview = self.conn.execute(
+            "SELECT id FROM ei_ai_recovery_requests WHERE preview_id=?", (preview_id,)
+        ).fetchone()
+        if submitted_preview:
+            self.conn.rollback()
+            raise AIRecoveryError("preview_already_submitted", "Esta prévia já foi enviada. Gere uma nova prévia para outra tentativa.", 409)
         request_id = _id()
         confirmed_at = _stamp()
         with self.conn:
@@ -601,7 +619,7 @@ class AIRecoveryService:
         else:
             body = {"system_instruction": {"parts": [{"text": system}]},
                     "contents": [{"role": "user", "parts": [{"text": _canonical(payload).decode("utf-8")}]}],
-                    "generationConfig": {"responseMimeType": "application/json", "responseSchema": schema}}
+                    "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema}}
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
         request = urllib.request.Request(url, data=_canonical(body), headers=headers, method="POST")
