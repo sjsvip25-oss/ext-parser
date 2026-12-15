@@ -162,6 +162,8 @@ class AIRecoveryService:
 
     def _payload(self, document_id: str, actor: str, provider: str, pages: list[int], source_run_id: str | None = None):
         document = _owned_document(self.conn, document_id, actor)
+        if document["status"] == "processing":
+            raise AIRecoveryError("document_processing", "O documento está em processamento. Aguarde a conclusão.", 409)
         if not isinstance(provider, str) or provider not in {"openai", "gemini"}:
             raise AIRecoveryError("provider_invalid", "Selecione OpenAI ou Gemini.")
         if not isinstance(pages, list) or not pages or len(pages) > MAX_PAGES:
@@ -508,10 +510,6 @@ class AIRecoveryService:
             self.conn.execute(
                 "UPDATE ei_statement_documents SET status='review_required' WHERE id=?",
                 (row["document_id"],),
-            )
-            self.conn.execute(
-                "UPDATE ei_processing_batches SET status='review',updated_at=? WHERE id=?",
-                (_stamp(), document["batch_id"]),
             )
             self._audit(document, actor, "ai_recovery_proposal_accepted_for_review", {
                 "request_id": request_id, "extraction_run_id": run_id,
