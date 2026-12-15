@@ -115,3 +115,21 @@ def test_ai_response_rejects_amount_not_present_in_source_evidence():
     with pytest.raises(AIRecoveryError) as error:
         service._validate_response(json.dumps(data), [1], [{"page": 1, "statement_text": "PIX RECEBIDO 150,00"}])
     assert error.value.code == "provider_amount_evidence_mismatch"
+
+
+def test_ai_candidate_matching_deterministic_transaction_is_blocked(tmp_path):
+    conn, storage, _batch, document_id, *_ = setup_document(tmp_path)
+    DocumentEngine(conn, storage, parser=QueueParser([parsed_result()])).extract(document_id, "contabil")
+    service = AIRecoveryService(conn, storage)
+    candidate = [{
+        "date": "2026-12-02",
+        "description": "PIX RECEBIDO",
+        "amount": "10.00",
+    }]
+    with pytest.raises(AIRecoveryError) as error:
+        service._reject_deterministic_collisions(
+            document_id,
+            conn.execute("SELECT id FROM ei_extraction_runs WHERE document_id=?", (document_id,)).fetchone()[0],
+            candidate,
+        )
+    assert error.value.code == "provider_deterministic_collision"
