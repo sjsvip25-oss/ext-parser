@@ -73,6 +73,14 @@ def inspect_pdf(path: str | Path, *, max_pages: int) -> int:
         ) from exc
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 class DocumentStorage:
     """Content-addressed storage with bounded streaming and atomic publication."""
 
@@ -163,7 +171,7 @@ class DocumentStorage:
                     raise DocumentStorageError(
                         "storage_collision", "Conflito ao armazenar o documento."
                     )
-                existing_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+                existing_hash = _sha256_file(target)
                 if existing_hash != sha:
                     raise DocumentStorageError(
                         "storage_collision", "Conflito ao verificar o documento armazenado."
@@ -199,7 +207,7 @@ class DocumentStorage:
         path = self.resolve(storage_key)
         if path.stat().st_size != int(expected_size):
             raise DocumentStorageError("stored_size_mismatch", "O tamanho do documento armazenado diverge.")
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = _sha256_file(path)
         if actual != expected_sha256:
             raise DocumentStorageError("stored_hash_mismatch", "A integridade do documento armazenado falhou.")
         return path
