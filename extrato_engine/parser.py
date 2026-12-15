@@ -20,6 +20,40 @@ PROFILE_BANK_NAMES = {
 }
 
 
+
+def _merge_unique_checkpoints(*groups):
+    merged = []
+    seen = set()
+    for group in groups:
+        for item in group:
+            key = (
+                item.date,
+                str(item.balance),
+                item.page,
+                item.label,
+            )
+            if key not in seen:
+                seen.add(key)
+                merged.append(item)
+    return merged
+
+
+def _merge_unique_discarded(*groups):
+    merged = []
+    seen = set()
+    for group in groups:
+        for item in group:
+            key = (
+                item.get("page"),
+                item.get("reason"),
+                item.get("raw"),
+            )
+            if key not in seen:
+                seen.add(key)
+                merged.append(item)
+    return merged
+
+
 def _extract_metadata(path: str, text: str, profile: str) -> Metadata:
     m=Metadata(institution=PROFILE_BANK_NAMES.get(profile, profile))
     m.period_start,m.period_end=parse_period(text)
@@ -184,7 +218,9 @@ class StatementParser:
             # parse the same pages twice or duplicate checkpoints/issues.
             used_generic_fallback = True
             txs2,cps2,disc2=parse_generic(pages,metadata,PROFILE_BANK_NAMES.get(profile,profile))
-            txs,cps,discarded=txs2,cps+cps2,discarded+disc2
+            txs = txs2
+            cps = _merge_unique_checkpoints(cps, cps2)
+            discarded = _merge_unique_discarded(discarded, disc2)
             metadata.warnings.append(f"Perfil {profile} não produziu transações; fallback genérico utilizado")
         elif not txs:
             metadata.warnings.append("O parser genérico não identificou movimentações neste documento.")
