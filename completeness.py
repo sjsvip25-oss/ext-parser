@@ -117,9 +117,12 @@ def evaluate_completeness(
     coverage_end = period_end or (max(transaction_dates) if transaction_dates else None)
     evidence_dates = set(checkpoint_dates) | set(transaction_dates)
     statement_span_complete = (
-        bool(evidence_dates)
-        and (coverage_start is None or min(evidence_dates) <= coverage_start)
-        and (coverage_end is None or max(evidence_dates) >= coverage_end)
+        (coverage_start is None and coverage_end is None)
+        or (
+            bool(evidence_dates)
+            and (coverage_start is None or min(evidence_dates) <= coverage_start)
+            and (coverage_end is None or max(evidence_dates) >= coverage_end)
+        )
     )
     daily_checkpoint_coverage_complete = (
         len(checkpoint_dates) >= 2
