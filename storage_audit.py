@@ -61,7 +61,7 @@ if __name__ == "__main__":
     storage = Path(os.environ.get("ESCRITURA_DOCUMENTS", data_root / "documentos_originais"))
     if not database.is_file():
         raise SystemExit(f"Banco SQLite não encontrado: {database}")
-    connection = sqlite3.connect(f"file:{database.as_posix()}?mode=ro", uri=True)
+    connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
     try:
         result = audit_document_storage(connection, storage)
