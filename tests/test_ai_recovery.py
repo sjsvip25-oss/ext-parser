@@ -39,6 +39,8 @@ def test_preview_is_local_only_redacts_identifiers_and_hashes_payload(tmp_path, 
     assert preview["provider"] == "openai"
     assert preview["payload_sha256"] and len(preview["payload_sha256"]) == 64
     assert set(preview["redactions"]) == {"cpf", "identificador_bancario"}
+    assert "[CPF REDIGIDO]" in preview["page_previews"][0]["text"]
+    assert "123.456.789-00" not in preview["page_previews"][0]["text"]
     assert conn.execute("SELECT COUNT(*) FROM ei_ai_recovery_requests").fetchone()[0] == 0
 
 
@@ -133,3 +135,63 @@ def test_ai_candidate_matching_deterministic_transaction_is_blocked(tmp_path):
             candidate,
         )
     assert error.value.code == "provider_deterministic_collision"
+
+
+
+def test_provider_adapters_use_server_key_and_never_put_gemini_key_in_url():
+    from unittest.mock import patch
+    from ai_recovery import AIRecoveryService
+
+    class FakeResponse:
+        def __init__(self, payload):
+            self.payload = payload
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def read(self, _limit):
+            return self.payload
+
+    service = object.__new__(AIRecoveryService)
+    payload = {"schema_version": "1", "pages": []}
+    envelope = json.dumps({"output_text": "{}", "id": "resp_test", "usage": {"input_tokens": 4}}).encode()
+    captured = {}
+    def fake_openai(request, timeout):
+        captured["openai_url"] = request.full_url
+        captured["openai_auth"] = request.get_header("Authorization")
+        captured["timeout"] = timeout
+        return FakeResponse(envelope)
+    with patch("ai_recovery.urllib.request.urlopen", side_effect=fake_openai):
+        text, response_id, usage = service._call_provider("openai", "gpt-4.1-mini", "secret-openai", payload)
+    assert text == "{}" and response_id == "resp_test" and usage["input_tokens"] == 4
+    assert captured["openai_auth"] == "Bearer secret-openai"
+    assert "secret-openai" not in captured["openai_url"]
+
+    gemini_envelope = json.dumps({"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}).encode()
+    def fake_gemini(request, timeout):
+        captured["gemini_url"] = request.full_url
+        captured["gemini_key"] = request.get_header("X-goog-api-key")
+        return FakeResponse(gemini_envelope)
+    with patch("ai_recovery.urllib.request.urlopen", side_effect=fake_gemini):
+        text, response_id, usage = service._call_provider("gemini", "gemini-2.5-flash", "secret-gemini", payload)
+    assert text == "{}" and response_id is None
+    assert captured["gemini_key"] == "secret-gemini"
+    assert "secret-gemini" not in captured["gemini_url"]
+    assert "?" not in captured["gemini_url"]
+
+
+def test_confirm_without_provider_key_records_consent_but_does_not_call_provider(tmp_path, monkeypatch):
+    conn, storage, _batch, document_id, *_ = setup_document(tmp_path)
+    DocumentEngine(conn, storage, parser=QueueParser([parsed_result()])).extract(document_id, "contabil")
+    service = AIRecoveryService(conn, storage)
+    preview = service.preview(document_id, "contabil", "openai", [1])
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(AIRecoveryError) as error:
+        service.confirm(document_id, "contabil", preview["preview_id"],
+                        preview["payload_sha256"], "openai", True, "idem-no-key-0001")
+    assert error.value.code == "provider_not_configured"
+    request = conn.execute("SELECT status,error_code FROM ei_ai_recovery_requests").fetchone()
+    assert tuple(request) == ("failed", "provider_not_configured")
+    events = [r[0] for r in conn.execute("SELECT event_type FROM ei_audit_events WHERE document_id=?", (document_id,))]
+    assert "ai_recovery_confirmed" in events
+    assert "ai_recovery_submission_started" not in events
