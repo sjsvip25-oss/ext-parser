@@ -55,7 +55,7 @@ def test_confirmation_requires_explicit_boolean_before_provider_configuration(tm
     preview = service.preview(document_id, "contabil", "gemini", [1])
     with pytest.raises(AIRecoveryError) as error:
         service.confirm(document_id, "contabil", preview["preview_id"],
-                        preview["payload_sha256"], "gemini", False, "idem-key-0001")
+                        preview["payload_sha256"], "gemini", False, preview["consent_version"], "idem-key-0001")
     assert error.value.code == "explicit_confirmation_required"
     assert conn.execute("SELECT COUNT(*) FROM ei_ai_recovery_requests").fetchone()[0] == 0
 
@@ -201,7 +201,7 @@ def test_confirm_without_provider_key_records_consent_but_does_not_call_provider
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(AIRecoveryError) as error:
         service.confirm(document_id, "contabil", preview["preview_id"],
-                        preview["payload_sha256"], "openai", True, "idem-no-key-0001")
+                        preview["payload_sha256"], "openai", True, preview["consent_version"], "idem-no-key-0001")
     assert error.value.code == "provider_not_configured"
     request = conn.execute("SELECT status,error_code FROM ei_ai_recovery_requests").fetchone()
     assert tuple(request) == ("failed", "provider_not_configured")
@@ -231,7 +231,7 @@ def test_validated_ai_proposal_is_saved_as_separate_review_run(tmp_path, monkeyp
     monkeypatch.setenv("OPENAI_API_KEY", "test-only-key")
     monkeypatch.setattr(service, "_call_provider", lambda *_args: (json.dumps(response), "resp_mock", {"input_tokens": 12}))
     result = service.confirm(document_id, "contabil", preview["preview_id"],
-                             preview["payload_sha256"], "openai", True, "idem-proposal-0001")
+                             preview["payload_sha256"], "openai", True, preview["consent_version"], "idem-proposal-0001")
     assert result["status"] == "proposed"
     accepted = service.accept_for_review(result["request_id"], "contabil")
     assert accepted["status"] == "accepted_for_review"
