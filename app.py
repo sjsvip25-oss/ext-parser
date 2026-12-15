@@ -436,7 +436,7 @@ def list_document_extraction_issues(
             run_id = extraction_run_id
         else:
             latest = c.execute(
-                """SELECT id FROM ei_extraction_runs WHERE document_id=?
+                """SELECT id FROM ei_extraction_runs WHERE document_id=? AND method!='ai_recovery'
                    ORDER BY started_at DESC LIMIT 1""",
                 (document_id,),
             ).fetchone()
