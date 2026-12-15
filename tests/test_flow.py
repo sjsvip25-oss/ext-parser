@@ -267,3 +267,45 @@ def test_pdf_batch_upload_validates_stores_and_registers_every_page(tmp_path, mo
         files={'file': ('copia.pdf', raw, 'application/pdf')},
     )
     assert duplicate.status_code == 400
+
+def test_document_extraction_api_returns_conservative_review_and_preserves_retry(tmp_path, monkeypatch):
+    import fitz
+    import app as app_module
+    from document_storage import DocumentStorage
+
+    company, bank = setup('API de extração PDF')
+    batch = req('POST', '/api/batches', json={'company_id': company, 'bank_id': bank})
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), 'EXTRATO BANCARIO - DOCUMENTO DE TESTE')
+    raw = doc.tobytes()
+    doc.close()
+    storage = DocumentStorage(tmp_path / 'private-documents')
+    monkeypatch.setattr(app_module, 'PDF_STORAGE', storage)
+
+    upload = client.post(
+        f"/api/batches/{batch['id']}/documents",
+        files={'file': ('extrato.pdf', raw, 'application/pdf')},
+    )
+    assert upload.status_code == 200, upload.text
+    document_id = upload.json()['id']
+
+    first = client.post(f'/api/documents/{document_id}/extraction-runs')
+    assert first.status_code == 200, first.text
+    first_result = first.json()
+    assert first_result['status'] == 'review_required'
+    first_run = first_result['extraction_run_id']
+
+    detail = client.get(f'/api/documents/{document_id}')
+    assert detail.status_code == 200
+    assert 'storage_key' not in detail.json()
+    pages = client.get(f'/api/documents/{document_id}/pages')
+    assert pages.status_code == 200
+    assert pages.json()[0]['processing_status'] == 'processed'
+
+    second = client.post(f'/api/documents/{document_id}/extraction-runs')
+    assert second.status_code == 200, second.text
+    assert second.json()['extraction_run_id'] != first_run
+    transactions = client.get(f'/api/documents/{document_id}/transactions')
+    assert transactions.status_code == 200
+    assert transactions.json()['extraction_run_id'] == second.json()['extraction_run_id']
