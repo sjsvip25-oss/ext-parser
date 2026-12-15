@@ -9,6 +9,7 @@ from typing import Any
 from completeness import evaluate_completeness
 from document_storage import DocumentStorage, DocumentStorageError
 from extrato_engine import StatementParser
+from extrato_engine.normalize import normalize_text
 from orchestration import uid, now
 
 
@@ -196,9 +197,11 @@ class DocumentEngine:
                 "alerts": list(getattr(tx, "alerts", []) or []),
                 "strategy": getattr(tx, "strategy", None),
             }
+            confidence_label = str(uncertainty["confidence_label"] or "").casefold()
+            low_confidence = confidence_label in {"média", "media", "baixa", "low", "medium"}
             candidate = bool(
-                uncertainty["alerts"] or not tx.date or not (tx.description or "").strip()
-                or page_number is None
+                uncertainty["alerts"] or low_confidence or not tx.date
+                or not (tx.description or "").strip() or page_number is None
             )
             transaction_id = uid()
             self.conn.execute(
@@ -210,7 +213,7 @@ class DocumentEngine:
                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     transaction_id, document_id, run_id, source_order, _iso(tx.date),
-                    tx.description or "", None, amount_text, "BRL", direction,
+                    tx.description or "", normalize_text(tx.description or ""), amount_text, "BRL", direction,
                     self._safe_balance(tx.balance, page_number, issues),
                     tx.counterparty or None, tx.document or None, page_number,
                     tx.raw_text or tx.description or "", origin,
@@ -219,7 +222,7 @@ class DocumentEngine:
                 ),
             )
             persisted_transactions += 1
-            if uncertainty["alerts"] or not tx.date or not (tx.description or "").strip():
+            if candidate:
                 issues.append({
                     "page_number": page_number,
                     "category": "transaction_uncertainty",
