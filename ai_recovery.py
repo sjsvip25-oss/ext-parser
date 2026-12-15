@@ -266,7 +266,11 @@ class AIRecoveryService:
             "data_categories": manifest["data_categories"], "redactions": manifest["redactions"],
             "prompt_version": PROMPT_VERSION, "schema_version": SCHEMA_VERSION,
             "expires_at": expires,
-            "warning": "O conteúdo selecionado do extrato será enviado ao provedor escolhido após sua confirmação explícita.",
+            "page_previews": [
+                {"page": page["page"], "text": page["statement_text"]}
+                for page in payload["pages"]
+            ],
+            "warning": "O texto exibido acima será enviado ao provedor escolhido após sua confirmação explícita. A redação automática é limitada; outros dados pessoais ou financeiros podem permanecer. Revise o conteúdo antes de confirmar.",
         }
 
     def confirm(self, document_id: str, actor: str, preview_id: str, payload_sha256: str,
