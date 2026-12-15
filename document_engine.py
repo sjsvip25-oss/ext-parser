@@ -123,6 +123,7 @@ class DocumentEngine:
             return self._finish_failure(document, run_id, actor, exc)
 
     def _persist_parsed(self, document, run_id: str, actor: str, parsed) -> dict:
+        document_id = document['id']
         page_by_number = {
             page.page_number: page for page in parsed.pages
             if isinstance(page.page_number, int) and 1 <= page.page_number <= document["page_count"]
