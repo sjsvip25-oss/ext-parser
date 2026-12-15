@@ -349,6 +349,9 @@ class AIRecoveryService:
                 )
                 self.conn.execute("UPDATE ei_ai_recovery_requests SET status='validating',updated_at=? WHERE id=?", (_stamp(), request_id))
             result = self._validate_response(response_text, pages, payload["pages"])
+            self._reject_deterministic_collisions(
+                document_id, preview["source_run_id"], result["transactions"]
+            )
             validation = {"valid": True, "candidate_count": len(result["transactions"]),
                           "checkpoint_count": len(result["checkpoints"]), "schema_version": SCHEMA_VERSION}
             with self.conn:
@@ -483,6 +486,34 @@ class AIRecoveryService:
             })
         return {"request_id": request_id, "status": "rejected"}
 
+    def _reject_deterministic_collisions(self, document_id: str, source_run_id: str, transactions: list[dict]) -> None:
+        existing = self.conn.execute(
+            """SELECT transaction_date,original_description,amount_decimal
+               FROM ei_extracted_transactions WHERE document_id=? AND extraction_run_id=?""",
+            (document_id, source_run_id),
+        ).fetchall()
+        signatures = set()
+        for row in existing:
+            try:
+                signatures.add((
+                    row["transaction_date"],
+                    re.sub(r"\\s+", " ", (row["original_description"] or "").casefold()).strip(),
+                    Decimal(row["amount_decimal"]),
+                ))
+            except (InvalidOperation, ValueError):
+                continue
+        for tx in transactions:
+            signature = (
+                tx["date"],
+                re.sub(r"\\s+", " ", tx["description"].casefold()).strip(),
+                Decimal(tx["amount"]),
+            )
+            if signature in signatures:
+                raise AIRecoveryError(
+                    "provider_deterministic_collision",
+                    "A IA repetiu uma movimentação já extraída pelo parser. A proposta foi bloqueada para evitar duplicidade."
+                )
+
     @staticmethod
     def _amount_supported_by_evidence(amount_text: str, evidence: str) -> bool:
         """Require the absolute monetary value to occur literally in the source excerpt."""
@@ -531,6 +562,8 @@ class AIRecoveryService:
                 raise AIRecoveryError("provider_evidence_invalid", "Uma movimentação não possui evidência literal na página de origem.")
             if not isinstance(description, str) or not description.strip() or len(description) > 500:
                 raise AIRecoveryError("provider_schema_invalid", "Descrição de movimentação inválida.")
+            if description.casefold() not in evidence.casefold():
+                raise AIRecoveryError("provider_evidence_invalid", "A descrição não está contida na evidência literal.")
             if not isinstance(amount, str) or len(amount) > 40:
                 raise AIRecoveryError("provider_amount_invalid", "Valor da movimentação inválido.")
             if not re.fullmatch(r"-?(?:0|[1-9]\d*)(?:\.\d{1,6})?", amount):
@@ -555,12 +588,16 @@ class AIRecoveryService:
             if balance is not None:
                 if not isinstance(balance, str):
                     raise AIRecoveryError("provider_amount_invalid", "Saldo inválido.")
+                if not re.fullmatch(r"-?(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?", balance):
+                    raise AIRecoveryError("provider_amount_invalid", "Saldo em formato decimal inválido.")
                 try:
                     val = Decimal(balance)
                     if not val.is_finite():
                         raise InvalidOperation
                 except (InvalidOperation, ValueError):
                     raise AIRecoveryError("provider_amount_invalid", "Saldo não é um decimal válido.")
+                if not self._amount_supported_by_evidence(balance, evidence):
+                    raise AIRecoveryError("provider_amount_evidence_mismatch", "O saldo informado não aparece na evidência literal.")
             currency = tx.get("currency")
             if currency is not None and (not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency)):
                 raise AIRecoveryError("provider_currency_invalid", "Código de moeda inválido.")
