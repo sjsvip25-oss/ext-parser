@@ -32,7 +32,7 @@ python run.py
 
 ### Modelos opcionais
 
-Os padrões são `gpt-4.1-mini` para OpenAI e `gemini-2.5-flash` para Gemini. Podem ser substituídos por configuração de ambiente:
+Os padrões são `gpt-4.1-mini` para OpenAI e `gemini-3.8-flash` para Gemini. Podem ser substituídos por configuração de ambiente:
 
 - `OPENAI_MODEL`
 - `GEMINI_MODEL`
