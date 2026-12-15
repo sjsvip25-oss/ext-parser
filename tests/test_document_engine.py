@@ -87,10 +87,16 @@ def parsed_result(source_mode="digital_text", checked=True):
         page=1,
         label="Saldo anterior",
     )
+    closing_checkpoint = Checkpoint(
+        date=date(2026, 12, 31),
+        balance=Decimal("105.00"),
+        page=1,
+        label="Saldo final",
+    )
     return ParseResult(
         source="fixture.pdf",
         transactions=[transaction, second_transaction],
-        checkpoints=[checkpoint],
+        checkpoints=[checkpoint, closing_checkpoint],
         metadata=metadata,
         validation=validation,
         pages=[page],
