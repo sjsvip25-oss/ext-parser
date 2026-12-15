@@ -295,3 +295,16 @@ def test_preview_enforces_document_ownership_and_page_scope(tmp_path):
     with pytest.raises(AIRecoveryError) as error:
         service.preview(document_id, "contabil", "openai", [2])
     assert error.value.code == "page_selection_invalid"
+
+
+def test_confirmation_rejects_stale_consent_version(tmp_path):
+    conn, storage, _batch, document_id, *_ = setup_document(tmp_path)
+    DocumentEngine(conn, storage, parser=QueueParser([parsed_result()])).extract(document_id, "contabil")
+    service = AIRecoveryService(conn, storage)
+    preview = service.preview(document_id, "contabil", "openai", [1])
+    with pytest.raises(AIRecoveryError) as error:
+        service.confirm(document_id, "contabil", preview["preview_id"],
+                        preview["payload_sha256"], "openai", True,
+                        "obsolete-consent-version", "idem-consent-0001")
+    assert error.value.code == "consent_version_mismatch"
+    assert conn.execute("SELECT COUNT(*) FROM ei_ai_recovery_requests").fetchone()[0] == 0
