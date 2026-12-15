@@ -17,7 +17,7 @@ Defina as chaves na mesma janela antes de iniciar o servidor:
 ```powershell
 $env:OPENAI_API_KEY = "sua-chave-openai"
 $env:GEMINI_API_KEY = "sua-chave-gemini"
-python run.py
+python run_phase2.py
 ```
 
 Para habilitar somente um provedor, configure apenas a respectiva chave. O outro ficará indisponível e não será usado como fallback.
