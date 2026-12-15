@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -111,6 +110,13 @@ class DocumentEngine:
         except Exception as exc:
             return self._finish_failure(document, run_id, actor, exc)
 
+        try:
+            return self._persist_parsed(document, run_id, actor, parsed)
+        except Exception as exc:
+            self.conn.rollback()
+            return self._finish_failure(document, run_id, actor, exc)
+
+    def _persist_parsed(self, document, run_id: str, actor: str, parsed) -> dict:
         page_by_number = {
             page.page_number: page for page in parsed.pages
             if isinstance(page.page_number, int) and 1 <= page.page_number <= document["page_count"]
@@ -227,6 +233,13 @@ class DocumentEngine:
                 })
                 continue
             page_number = checkpoint.page if isinstance(checkpoint.page, int) and 1 <= checkpoint.page <= document["page_count"] else None
+            if checkpoint.page is not None and page_number is None:
+                issues.append({
+                    "page_number": None,
+                    "category": "checkpoint_source_page_invalid",
+                    "severity": "blocking",
+                    "evidence": str(checkpoint.page),
+                })
             self.conn.execute(
                 """INSERT INTO ei_balance_checkpoints
                    (id,document_id,extraction_run_id,checkpoint_date,amount_decimal,
