@@ -210,3 +210,60 @@ def test_processing_batch_api_is_company_scoped():
     assert any(x['id']==created['id'] for x in req('GET','/api/batches',params={'company_id':c}))
     other,_=setup('Outra empresa para lote')
     assert client.post('/api/batches',json={'company_id':other,'bank_id':b}).status_code==400
+
+def test_pdf_batch_upload_validates_stores_and_registers_every_page(tmp_path, monkeypatch):
+    import fitz
+    import app as app_module
+    from document_storage import DocumentStorage
+    from app import db
+
+    company, bank = setup('Upload PDF seguro')
+    batch = req('POST', '/api/batches', json={'company_id': company, 'bank_id': bank})
+    doc = fitz.open()
+    for index in range(2):
+        page = doc.new_page()
+        page.insert_text((72, 72), f'EXTRATO TESTE {index + 1}')
+    raw = doc.tobytes()
+    doc.close()
+
+    storage = DocumentStorage(tmp_path / 'private-documents', max_bytes=100_000, max_pages=5)
+    monkeypatch.setattr(app_module, 'PDF_STORAGE', storage)
+    response = client.post(
+        f"/api/batches/{batch['id']}/documents",
+        files={'file': ('extrato.pdf', raw, 'application/pdf')},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['page_count'] == 2
+    assert result['byte_size'] == len(raw)
+    assert storage.verify(
+        f"sha256/{result['sha256'][:2]}/{result['sha256']}.pdf",
+        result['sha256'],
+        len(raw),
+    ).read_bytes() == raw
+
+    with db() as conn:
+        document = conn.execute(
+            'SELECT * FROM ei_statement_documents WHERE id=?', (result['id'],)
+        ).fetchone()
+        assert document['storage_key'] == f"sha256/{result['sha256'][:2]}/{result['sha256']}.pdf"
+        pages = conn.execute(
+            'SELECT page_number,source_mode,processing_status FROM ei_document_pages '
+            'WHERE document_id=? ORDER BY page_number',
+            (result['id'],),
+        ).fetchall()
+        assert [tuple(row) for row in pages] == [
+            (1, 'pending', 'pending'),
+            (2, 'pending', 'pending'),
+        ]
+
+    bad = client.post(
+        f"/api/batches/{batch['id']}/documents",
+        files={'file': ('falso.pdf', b'not a pdf', 'application/pdf')},
+    )
+    assert bad.status_code == 400
+    duplicate = client.post(
+        f"/api/batches/{batch['id']}/documents",
+        files={'file': ('copia.pdf', raw, 'application/pdf')},
+    )
+    assert duplicate.status_code == 400
