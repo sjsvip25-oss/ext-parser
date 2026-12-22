@@ -1,0 +1,141 @@
+
+I've kept the English professional but conversational, using vocabulary that should be comfortable to speak aloud.
+
+# **Interview Cheat Sheet – Accounting, Bookkeeping & Payroll**
+
+## **1. Main interview questions**
+
+**Q1. Tell me about yourself.**
+
+"I'm an accounting major with several years of practical experience in accounting and bookkeeping. Throughout my career, I've developed strong analytical, organizational, and time-management skills. I particularly enjoy working with numbers, analyzing financial data, and identifying discrepancies. I'm now looking for an opportunity to apply my experience in an international environment, develop new skills, and continue growing professionally."
+
+**Q2. Tell me about your bookkeeping experience.**
+
+"I have several years of bookkeeping experience and have been responsible for managing more than 60 businesses simultaneously. Some of these clients had over 400 bank transactions per month. My responsibilities included bank reconciliations, general ledger maintenance, monthly and year-end closings, financial reporting, and client support. Managing this workload has helped me develop strong organizational and time-management skills while maintaining accuracy and meeting deadlines."
+
+**Q3. What is your payroll experience?**
+
+"I'm familiar with the entire Brazilian payroll process, including salary calculations, deductions, taxes, and payroll procedures. I understand how different factors, such as overtime, absences, and benefits, affect an employee's final payment. I'm also comfortable performing calculations manually when necessary. Although US payroll regulations are different, I have a solid foundation in payroll and I'm confident in my ability to learn the specific requirements."
+
+**Q4. What is your QuickBooks experience?**
+
+"I've completed QuickBooks training and earned a bookkeeping badge. Through this training, I've become familiar with its main bookkeeping functions, including transaction categorization, bank reconciliation, accounts payable, accounts receivable, and financial reporting. Although my professional experience has primarily been with Brazilian accounting software, the underlying accounting principles are the same, and I'm comfortable adapting to new systems."
+
+**Q5. What is your experience with US accounting?**
+
+"My practical accounting experience has primarily been in Brazil. However, many fundamental accounting principles are transferable, such as double-entry bookkeeping, bank reconciliation, accrual accounting, and financial reporting. I've also been developing my knowledge of US accounting and payroll requirements. I understand that there are differences in regulations and procedures, and I'm prepared to learn and adapt to those differences."
+
+**Q6. Why should we hire you?**
+
+"I believe I bring a good combination of practical accounting experience, technical knowledge, and organizational skills. I'm used to managing multiple clients, handling large volumes of transactions, and working under deadlines without compromising accuracy. I'm also comfortable learning new software and procedures. I believe my experience and willingness to learn would allow me to become a reliable and valuable member of your team."
+
+**Q7. Why do you want this position?**
+
+"I'm looking to take the next step in my professional career and gain experience in an international environment. This position aligns with my accounting background while also giving me the opportunity to develop new skills, particularly in US accounting and payroll. I'm interested in a long-term opportunity where I can contribute my existing knowledge, take on new challenges, and grow alongside the company."
+
+## **2. Situational questions**
+
+**Q8. What if the bank statement doesn't match the general ledger?**
+
+"I would start by comparing the transactions in both records to identify the source of the discrepancy. I would look for missing or duplicate transactions, bank fees, outstanding checks, deposits in transit, and posting errors. Once I identified the cause, I would make any necessary corrections and perform the reconciliation again. My priority would be to understand why the difference occurred rather than simply adjusting the balance."
+
+**Q9. What if payroll hours don't match the timesheet?**
+
+"I would first review the payroll records and timesheet to identify the discrepancy. Then, I would confirm the correct information with the employee or the appropriate supervisor. Once the hours were verified, I would make the necessary corrections and double-check the payroll calculations. It's important to resolve discrepancies before processing payroll to ensure employees are paid accurately and on time."
+
+**Q10. How do you manage multiple clients and deadlines?**
+
+"Managing more than 60 businesses simultaneously has taught me the importance of organization and prioritization. I organize my tasks according to deadlines, urgency, and complexity. I also monitor my progress to make sure nothing is overlooked. My goal is to maintain a consistent workflow, meet deadlines, and ensure that a high volume of work doesn't negatively affect the quality or accuracy of my work."
+
+**Q11. How do you ensure accuracy in your work?**
+
+"I make accuracy a priority throughout the entire accounting process. I review supporting documentation, reconcile account balances, investigate unusual transactions, and double-check important calculations. I also try to understand the reason behind any discrepancy instead of simply correcting the numbers. I believe that identifying errors early helps prevent larger problems and ensures reliable financial information."
+
+**Q12. What if you're unfamiliar with a procedure?**
+
+"I would first review the available documentation and research the correct procedure. If I still had questions, I would ask a colleague or supervisor for clarification. I prefer to take the time to understand something properly rather than make assumptions that could lead to mistakes. I also see unfamiliar tasks as opportunities to develop my knowledge and become more independent."
+
+## **3. Technical quick answers**
+
+These don't need to last 30–60 seconds unless the interviewer asks you to elaborate.
+
+| Topic               | Quick answer                                               |
+| ------------------- | ---------------------------------------------------------- |
+| Accounts Payable    | Money the company owes suppliers.                          |
+| Accounts Receivable | Money customers owe the company.                           |
+| Cash basis          | Revenue when received; expenses when paid.                 |
+| Accrual basis       | Revenue when earned; expenses when incurred.               |
+| Gross pay           | Earnings before deductions.                                |
+| Net pay             | Take-home pay after deductions.                            |
+| Balance sheet       | Financial position at a specific date.                     |
+| Income statement    | Financial performance over a period.                       |
+| Trial balance       | Account balances used to verify that debits equal credits. |
+| Accrued expenses    | Expenses incurred but not yet paid or invoiced.            |
+| W-2                 | Employee wage and tax reporting.                           |
+| 1099-NEC            | Independent contractor compensation reporting.             |
+| US GAAP             | Generally Accepted Accounting Principles.                  |
+| Net profit          | Revenue minus all expenses and applicable taxes.           |
+
+**Accounting equation:** Assets = Liabilities + Equity.
+
+**Debit increases:** Assets and expenses.
+
+**Credit increases:** Liabilities, equity, and revenue.
+
+## **4. Useful phrases during the interview**
+
+| Situation                          | What to say                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| You need time to think             | "That's a good question. Let me think for a moment."                               |
+| You didn't understand              | "Could you please rephrase the question?"                                          |
+| You have theoretical knowledge     | "I'm familiar with the concept, although I haven't applied it professionally yet." |
+| You're unsure                      | "I would verify the specific requirements before proceeding."                      |
+| You want to give an example        | "Based on my professional experience, I can give you an example."                  |
+| You lack experience with something | "I haven't had direct experience with that yet, but I'm comfortable learning it."  |
+
+## **5. Questions to ask the interviewer**
+
+- "What would a typical day in this role look like?"
+- "What would you expect from me during the first 90 days?"
+- "Is there any initial training regarding the company's accounting and payroll procedures?"
+
+## **What to prioritize**
+
+Considering it's only a 20-minute interview, these are the six answers I would practice the most:
+
+**1**
+
+Tell me about yourself.
+
+**2**
+
+Tell me about your bookkeeping experience.
+
+**3**
+
+What is your payroll experience?
+
+**4**
+
+What is your QuickBooks experience?
+
+**5**
+
+What is your experience with US accounting?
+
+**6**
+
+Why should we hire you?
+
+**One important recommendation:** Don't memorize these answers word for word. Memorize the following keywords instead:
+
+- Several years of practical experience.
+- 60+ businesses simultaneously.
+- 400+ monthly bank transactions.
+- Accuracy and attention to detail.
+- Organization and time management.
+- Transferable accounting knowledge.
+- Adaptability and willingness to learn.
+- Long-term professional growth.
+
+You want to present yourself as **an experienced accounting professional transitioning into US accounting, not as a beginner looking for their first accounting opportunity.**
